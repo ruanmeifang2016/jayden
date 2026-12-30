@@ -5,7 +5,7 @@ with sync_playwright() as p:
  def page():
   g=ctx.new_page()
   g.on('pageerror',lambda e:print(e))
-  g.goto('http://127.0.0.1:8765/')
+  g.goto('http://127.0.0.1:8765/english-castle/')
   return g
  g=page()
  for i in range(5):

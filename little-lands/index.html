@@ -24,18 +24,18 @@ section button.sel{transform:translateY(-3px)}
 section{padding-inline:10px}
 @media(max-width:600px){.hud{top:49px;left:6px;gap:4px}.hud button,.hud span{font-size:11px;padding:7px}header small{display:none}header button{padding:7px 5px}section{min-height:80px}}
 </style>
-<header><b>🌱 Little Lands <small style="font-size:10px">v1.1.0</small></b><button id=undo>Undo</button><button id=pause>Pause</button><button id=fit>Zoom out</button><button id=size>1 cm</button></header>
+<header><b>🌱 Little Lands <small style="font-size:10px">v1.2.0</small></b><button id=undo>Undo</button><button id=pause>Pause</button><button id=fit>Zoom out</button><button id=size>1 cm</button></header>
 <canvas></canvas>
-<div class=hud><button id=guide>★ Lab</button><span id=goal></span><button id=brush>1×1</button></div><nav></nav><section></section><footer></footer>
+<div class=hud><button id=guide>★ Lab</button><span id=goal></span><button id=brush>1×1</button><button id=town></button></div><nav></nav><section></section><footer></footer>
 <dialog><h2>Match a real ruler</h2>Adjust the line to exactly 3 cm. Each block will be one third of its length at normal zoom.<div id=line></div><input type=range min=15 max=100 step=.1><button id=done>Done</button></dialog>
 <dialog id=lab><button style="float:right" onclick="this.parentNode.close()">Close</button><h2>Field notebook</h2>
-<p>💧 Drop water on lava. Watch steam rise, cool and rain back down. Hot lava turns sand into glass.</p>
+<p>🏘 Villagers gather clay on soil and build on clear, level ground. Every 8 clay funds a new building and attracts a settler. Tap the settlement counter to toggle automatic development. Zoom out to watch.</p><p>💧 Drop water on lava. Watch steam rise, cool and rain back down. Hot lava turns sand into glass.</p>
 <p>🌱 Plant seeds on grass or dirt beside water. Give the tree five empty blocks overhead.</p>
 <p>🛠 Place a Worksite on flat ground with a villager nearby. Keep a clear path to either edge. Villagers also put out fires within four blocks.</p>
 <p>Choose a starting world. Undo brings your previous world back.</p>
 <button id=valley>Valley</button><button id=volcano>Volcano</button><button id=blank>Flat land</button>
 <hr><button id=save>Save world</button><button id=load>Load world</button><output></output>
-<p>Little Lands v1.1.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
+<p>Little Lands v1.2.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),W=100,H=42,F=25,R=Math.random
 const names='Air Grass Dirt Stone Sand Water Wood Leaves Brick Glass Steel Snow Clay Fire Lava Steam Seed Ice Spring'.split(' ')
@@ -71,7 +71,7 @@ function build(x,y,k){
 }
 build(45,24,'Cottage');tree(39,24);tree(59,24)
 for(let x=53;x<58;x++)for(let y=25;y<=26;y++)put(x,y,5)
-life(49,24,'Villager');life(51,24,'Rabbit');life(48,19,'Bird')
+life(49,24,'Villager');life(63,24,'Villager');life(35,24,'Villager');life(51,24,'Rabbit');life(48,19,'Bird')
 function ignite(x,y){if([0,1,2,6,7,13].includes(get(x,y)))put(x,y,13)}
 let jobs=[],wins=0,radius=0,fx=[]
 const tasks=['Cool lava with water','Grow a tree from seed','Finish a worksite']
@@ -83,8 +83,42 @@ function spark(x,y,col){
  for(let n=0;n<9;n++)fx.push({x:x+.5,y:y+.5,dx:R()*.5-.25,dy:-R()*.45,col,a:10})
 }
 function win(i,x,y){wins|=1<<i;progress();spark(x,y,'#ffe06c')}
-function snapshot(){return structuredClone([map,folk,shots,rings,jobs,wins])}
-function restore(data){[map,folk,shots,rings,jobs,wins]=data;fx=[];progress()}
+function settlement(){return {clay:0,built:0,auto:true}}
+let town=settlement()
+function census(){
+ let n=folk.filter(p=>p.k==='Villager').length
+ let stage=town.built>=4?'City':town.built>=2?'Town':'Village'
+ $('#town').textContent=(town.auto?stage:'Manual')+' · '+n+' people · '+town.clay+' clay · '+town.built+' built'
+}
+$('#town').onclick=()=>{town.auto=!town.auto;census()}
+function vacant(x,y,height){
+ for(let i=x-2;i<=x+2;i++){
+ if(![1,2,3,8,10,12].includes(get(i,y+1)))return false
+ for(let j=0;j<height;j++)if(get(i,y-j)!==0)return false
+ }
+ return true
+}
+function develop(p,x,y){
+ if(!town.auto||![1,2,12].includes(get(x,y+1)))return
+ if(t%10===0&&town.clay<24){
+ town.clay++;p.harvest=t+5;spark(x,y,'#df9559')
+ }
+ if(p.harvest>t)p.task='⛏'
+ if(town.clay<8||jobs.length||t%10)return
+ let kind=['Cottage','Shop','Cottage','Tower'][town.built%4]
+ for(let d of [3,-3,4,-4,2,-2,1,-1,0]){
+ let u=x+d
+ if(!vacant(u,y,kind==='Tower'?10:6))continue
+ let side=[u-3,u+3].find(a=>get(a,y)===0&&get(a,y+1)>0&&get(a,y+1)!==5)
+ if(side===undefined)continue
+ town.clay-=8
+ jobs.push({x:u,y,n:0,kind,side});put(u,y,19);p.x=side
+ return
+ }
+}
+census()
+function snapshot(){return structuredClone([map,folk,shots,rings,jobs,wins,town])}
+function restore(data){[map,folk,shots,rings,jobs,wins,town=settlement()]=data;census();fx=[];progress()}
 function checkpoint(){historyStack.push(snapshot());if(historyStack.length>35)historyStack.shift()}
 const starter=snapshot()
 function reset(which){
@@ -109,6 +143,7 @@ $('#load').onclick=()=>{try{let data=JSON.parse(localStorage.littleLandsWorld);i
 progress()
 function tick(){
  fx=fx.filter(p=>{p.x+=p.dx;p.y+=p.dy;p.dy+=.06;return --p.a})
+ if(t%5===0)census()
  jobs=jobs.filter(j=>get(j.x,j.y)===19)
  const moved=new Set()
 
@@ -177,6 +212,7 @@ function tick(){
  break
  }}
  let job=jobs.filter(j=>j.y===p.y&&j.n<36).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0]
+ if(!job&&!working){let before=p.x;develop(p,x,p.y);if(p.x!==before)continue}
  if(job&&!working){
  let d=job.x-x
  if(Math.abs(d)<=2){
@@ -184,8 +220,14 @@ function tick(){
  }else if(Math.abs(d)<=4){
  p.task='🔨';working=true
  if(++job.n===36){
- for(let other of folk)if(Math.abs(other.x-job.x)<2.6&&other.y===job.y)other.x=job.x+(other.x<job.x?-3:3)
- build(job.x,job.y,'Cottage');win(2,job.x,job.y-5)}
+ for(let other of folk)if(Math.abs(other.x-job.x)<2.6&&other.y===job.y)other.x=job.side??job.x+(other.x<job.x?-3:3)
+ if(job.kind){
+ put(job.x,job.y,0)
+ if(!vacant(job.x,job.y,job.kind==='Tower'?10:6)){town.clay+=8;continue}
+ town.built++
+ if(get(job.side,job.y)===0&&folk.length<80)life(job.side,job.y,'Villager')
+ }
+ build(job.x,job.y,job.kind||'Cottage');win(2,job.x,job.y-5)}
  }else p.d=Math.sign(d)
  }
  if(working)continue
@@ -246,8 +288,8 @@ function frame(){
  }
  for(let p of folk)if(p.task){g.font='16px system-ui';g.fillText(p.task,ox+p.x*z,oy+p.y*z-3)}
  for(let j of jobs){
- let X=ox+(j.x-2)*z,Y=oy+(j.y-5)*z
- g.strokeStyle='#fff';g.setLineDash([6,4]);g.strokeRect(X,Y,5*z,6*z);g.setLineDash([])
+ let height=j.kind==="Tower"?10:j.kind==="Shop"?4:6,X=ox+(j.x-2)*z,Y=oy+(j.y-height+1)*z
+ g.strokeStyle='#fff';g.setLineDash([6,4]);g.strokeRect(X,Y,5*z,height*z);g.setLineDash([])
  rect(X,Y-8,5*z,6,'#253348');rect(X,Y-8,5*z*j.n/36,6,'#7aed96')
  }
  for(let p of fx)rect(ox+p.x*z,oy+p.y*z,z*.18,z*.18,p.col)

@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>语法海湾 · Grammar Bay</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:0 12px 18px;max-width:880px;color:#123b58;background:radial-gradient(#c8e9ee 1px,transparent 1.5px) 0 0/19px 19px,#edfafa;font:bold 16px system-ui;text-align:center}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}header{height:76px}a,footer{color:#38718b;text-decoration:none;font-size:13px}h1{font-size:24px;margin:0}small{display:block;font:900 11px Arial;letter-spacing:2px;color:#147a94}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;color:inherit;background:white;padding:10px 15px;min-height:44px;box-shadow:0 4px #b3d9e2;touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:none}button:focus-visible{outline:4px solid #167bea}
+#race{position:relative;background:url(bay.svg) center/100% 100%;height:clamp(212px,39vw,345px);border-radius:26px;overflow:hidden;box-shadow:0 5px #075e96}
+.lane{position:absolute;left:6%;width:86%;height:0;border-top:3px dashed #ffffff94;top:65%}.lane+.lane{top:92%}
+.boat{position:absolute;width:clamp(46px,10vw,92px);transform:translate(-50%,-94%);transition:left .8s ease;left:0}.boat svg{display:block;animation:bob 2.5s infinite ease-in-out alternate}
+@keyframes bob{to{transform:translateY(-4px) rotate(4deg)}}
+#finish{position:absolute;right:7%;top:45%;bottom:0;width:12px;background:repeating-conic-gradient(#174366 0 25%,white 0 50%) 0 0/12px 12px}
+nav{margin:17px 3px;font-size:15px}nav b{background:#ffebce;color:#a83a09;padding:6px 12px;border-radius:30px}nav b:last-child{background:#ece1ff;color:#613ba3}
+main{background:white;border-radius:26px;padding:22px;box-shadow:0 6px 0 #cae6e8,0 10px 30px #27678713}
+section{display:flex;gap:12px}section button{flex:1;background:#edf7ff;box-shadow:0 4px #b8d8ef;font-size:22px;min-height:63px;padding:6px}
+h2{margin:12px 0 22px;font-size:clamp(23px,4vw,34px)}em{font-style:normal;color:#087c98}p{margin:18px 0 0;line-height:1.6}
+.good,#next{background:#acf5d3;box-shadow:0 4px #53c8a5}.bad{background:#ffe1dc;box-shadow:0 4px salmon}#next{margin-top:12px;background:#ffdb61;box-shadow:0 4px #eda238;width:100%}footer{margin:18px 4px}
+@media(max-width:520px){main{padding:17px 10px}section{gap:7px}section button{font-size:18px}header button{padding:6px;font-size:14px}nav{font-size:13px}p{font-size:15px}h1{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<header><a href="../">‹ 游戏中心</a><h1>语法海湾<small>GRAMMAR BAY</small></h1><button id="mode">切换难度</button></header>
+<div id="race"><div id="finish"></div><div class="lane"><div class="boat"></div></div><div class="lane"><div class="boat"></div></div></div>
+<nav></nav><main aria-live="polite"></main><footer><span id="save"></span>v1.0.0</footer>
+<script src="game.js"></script></html>

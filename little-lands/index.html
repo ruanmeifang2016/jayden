@@ -1,0 +1,184 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Little Lands</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#152335;color:white;font:14px system-ui;height:100dvh;display:flex;flex-direction:column;user-select:none}
+header,nav,section,footer{display:flex;align-items:center;gap:6px;padding:8px;overflow:auto;scrollbar-width:thin}
+header{justify-content:center}b{font-size:19px;letter-spacing:-.6px;margin-right:auto;color:#ffdc78;white-space:nowrap}
+button{background:#2b4056;border:1px solid #40556b;color:white;border-radius:9px;padding:10px;font:bold 14px system-ui;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:white}button.sel{background:#ffda72;color:#192838;border-color:#ffe9af}
+canvas{width:100%;height:0;flex:1;touch-action:none;cursor:crosshair}
+nav,section{justify-content:safe center}nav{padding-bottom:0}section{min-height:84px}
+section button{min-width:70px;padding:7px;font-size:12px}
+i{display:block;width:28px;height:28px;margin:0 auto 5px;font:22px system-ui;border-radius:4px}
+footer{background:#0e1928;color:#bfdded;justify-content:center;font-size:13px;text-align:center}
+dialog{border:none;border-radius:14px;width:min(94vw,410px);color:#192838}dialog::backdrop{background:#10203399}input{width:100%}#line{border:solid;border-width:0 2px 3px;height:14px;margin:15px 0}
+@media(max-width:600px){button{font-size:12px;padding:8px}b{font-size:15px}header{gap:3px;padding:5px}nav{gap:3px}footer{font-size:12px}}
+</style>
+<header><b>🌱 Little Lands <small style="font-size:10px">v1.0.0</small></b><button id=undo>Undo</button><button id=pause>Pause</button><button id=fit>Zoom out</button><button id=size>1 cm</button></header>
+<canvas></canvas><nav></nav><section></section><footer></footer>
+<dialog><h2>Match a real ruler</h2>Adjust the line to exactly 3 cm. Each block will be one third of its length at normal zoom.<div id=line></div><input type=range min=15 max=100 step=.1><button id=done>Done</button></dialog>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),W=100,H=42,F=25,R=Math.random
+const names='Air Grass Dirt Stone Sand Water Wood Leaves Brick Glass Steel Snow Clay Fire'.split(' ')
+const colors='none 78bd47 a36a48 8997a4 f5ce7c 299deb af6940 48a858 c66049 84d9eb 556682 f3fbff e49465 ff6625'.split(' ').map(x=>'#'+x)
+const groups={Blocks:names.slice(1,13),Buildings:['Cottage','Villa','Tower','Shop','Whole city'],Life:['Villager','Rabbit','Bird','Tree'],Destroy:['Hammer','Fire','Fire bottle','Nuclear bomb'],Move:['Pan']}
+const icons='🏠 🏡 🏢 🏪 🏙️ 🧑 🐇 🐦 🌳 🔨 🔥 🧨 ☢️ ✥'.split(' ')
+let map=Array.from({length:H},(_,y)=>Array.from({length:W},()=>y<F?0:y===F?1:y<F+4?2:3)),folk=[],shots=[],rings=[],historyStack=[],paused=false,tool='Grass',zoom=false,cm=96/2.54,cx=48,cy=F-2,z,ox,oy,w,h,t=0
+try{cm=+localStorage.littleLandsBlockCm||cm}catch{}
+const get=(x,y)=>map[y]?.[x]??-1
+function put(x,y,a){if(get(x,y)>=0)map[y][x]=a}
+function life(x,y,k){folk.push({x,y,k,d:R()<.5?-1:1,color:['#ff704c','#7553bb','#fbb935','#3296cb'][Math.floor(R()*4)]})}
+function tree(x,y){
+ for(let i=0;i<4;i++)put(x,y-i,6)
+ for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++)if(Math.abs(i)+Math.abs(j)<3)put(x+i,y-4+j,7)
+}
+function build(x,y,k){
+ if(k==='Whole city'){
+ x=Math.max(20,Math.min(W-21,x));y=Math.min(H-2,Math.max(11,y))
+ for(let i=-20;i<=20;i++)for(let j=-11;j<=1;j++)put(x+i,y+j,j===1?10:0)
+ ;['Villa','Tower','Shop','Tower','Cottage'].forEach((a,i)=>build(x-16+i*8,y,a))
+ for(let i=-12;i<=12;i+=8)life(x+i,y,'Villager')
+ return
+ }
+ let tower=k==='Tower',shop=k==='Shop',a=k==='Villa'?3:2,b=tower?9:k==='Villa'?5:3
+ for(let i=-a;i<=a;i++)for(let j=0;j<b;j++){
+ let v=tower?10:shop?12:k==='Villa'?11:8
+ if(Math.abs(i)%2&&j%2===1)v=9
+ if(i===0&&j<2)v=6
+ if(shop&&j===2)v=i%2?11:8
+ put(x+i,y-j,v)
+ }
+ for(let j=0;j<=(tower||shop?0:a);j++)for(let i=j-a;i<=a-j;i++)put(x+i,y-b-j,tower?3:shop?10:8)
+}
+build(45,24,'Cottage');tree(39,24);tree(59,24)
+for(let x=53;x<58;x++)for(let y=25;y<=26;y++)put(x,y,5)
+life(49,24,'Villager');life(51,24,'Rabbit');life(48,19,'Bird')
+function ignite(x,y){if([0,1,2,6,7,13].includes(get(x,y)))put(x,y,13)}
+function tick(){
+ t++
+ for(let y=H-1;y>=0;y--){
+ let dir=R()<.5?1:-1
+ for(let i=0;i<W;i++){
+ let x=dir===1?W-1-i:i,v=get(x,y)
+ if(v===4||v===5){
+ let move=(u,j)=>{let a=get(u,j);if(a!==0&&!(v===4&&a===5))return false;put(u,j,v);put(x,y,a);return true}
+ move(x,y+1)||move(x+dir,y+1)||move(x-dir,y+1)||(v===5&&move(x+dir,y))
+ }
+ if(v===13){
+ for(let [u,j] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+ if(get(u,j)===5){put(x,y,0);break}
+ if([1,6,7].includes(get(u,j))&&R()<.18)put(u,j,13)
+ }
+ if(R()<.09)put(x,y,0)
+ }
+ }}
+ for(let p of folk){
+ let bird=p.k==='Bird',x=Math.round(p.x)
+ if(!bird&&get(x,p.y+1)===0){p.y++;continue}
+ let nx=p.x+p.d*(bird?.17:.075),u=Math.round(nx)
+ if(R()<.015||get(u,p.y)!==0||!bird&&get(u,p.y+1)===5)p.d*=-1
+ else p.x=nx
+ }
+ shots=shots.filter(s=>{
+ if(++s.a<12)return true
+ for(let i=-2;i<=2;i++)ignite(s.x+i,s.y)
+ return false})
+ rings=rings.filter(r=>++r.a<12)
+}
+function rect(x,y,a,b,col){g.fillStyle=col;g.fillRect(x,y,a,b)}
+function tile(x,y,v){
+ let X=ox+x*z,Y=oy+y*z
+ const q=(a,b,d,e,col)=>rect(X+a*z/16,Y+b*z/16,d*z/16,e*z/16,col)
+ if(v===13){q(2,6,12,10,'#ff6126');q(5,t%3,6,13,'#ff9d21');q(6,9,5,7,'#ffe166');return}
+ q(0,0,16.2,16.2,colors[v===1?2:v])
+ q(0,14,16,2,'#15233525');q(0,0,16,1,'#ffffff44')
+ for(let i=0;i<4;i++)q((x*13+y*7+i*5)%14,(y*3+x+i*9)%14,2,2,i%2?'#ffffff22':'#191c3826')
+ if(v===1){q(0,0,16,5,colors[1]);q(0,0,16,2,'#ace95b');q(3,4,4,3,colors[1]);q(11,4,3,2,colors[1])}
+ if(v===5)q((t+x)%9,2,6,1,'#b3f5ff')
+ if(v===6)for(let i=2;i<16;i+=5)q(i,0,1,16,'#743c31')
+ if(v===8)for(let i=0;i<16;i+=8){q(0,i,16,1,'#913e38');q(i+3,i,1,8,'#913e38')}
+ if(v===9){g.strokeStyle='#344660';g.lineWidth=z*.09;g.strokeRect(X,Y,z,z);q(3,3,3,8,'#efffff');q(0,7,16,1,'#465978')}
+}
+function frame(){
+ let sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#6cc6f7');sky.addColorStop(.7,'#dcf8ef');rect(0,0,w,h,sky)
+ let horizon=oy+F*z
+ rect(w*.77,45,58,58,'#fff0a0')
+ for(let i=0;i<7;i++){let x=i*295-80+ox*.08,y=35+i%3*43;rect(x,y,122,17,'#ffffffbf');rect(x+24,y-19,62,19,'#ffffffbf')}
+ for(let j=0;j<2;j++)for(let i=0;i<w;i+=16){
+ let a=horizon-75+j*42+Math.round(Math.sin((i-ox*.18)/85+j*4)*3+Math.cos(i/38))*12
+ rect(i,a,16,h,j?'#71bb91':'#94cfc0')
+ }
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(map[y][x]&&ox+x*z<w&&ox+(x+1)*z>0)tile(x,y,map[y][x])
+ for(let p of folk){
+ let q=(x,y,a,b,col)=>rect(ox+(p.x+x/16)*z,oy+(p.y+y/16)*z,a*z/16,b*z/16,col)
+ if(p.k==='Villager'){
+ q(4,1,8,7,'#ffc58a');q(3,0,10,3,'#4a3338');q(8+p.d*2,4,1.5,2,'#242433');q(4,8,8,5,p.color);q(4,13,3,3,'#243456');q(9,13,3,3,'#243456')
+ }else if(p.k==='Rabbit'){q(2,9,12,7,'white');q(5,4,2,6,'white');q(10,3,2,7,'white');q(7+p.d*4,10,2,2,'#222')}
+ else{q(2,7,12,5,'#244267');q(6,4+t%4,5,5,'#387cb1');q(7+p.d*7,8,3,2,'orange')}
+ }
+ for(let s of shots){let f=s.a/12;rect(ox+(s.x-5+5*f)*z,oy+(s.y-5*Math.sin(f*Math.PI))*z,z*.5,z*.8,'#e85425')}
+ for(let r of rings){g.beginPath();g.arc(ox+(r.x+.5)*z,oy+(r.y+.5)*z,r.a*z,0,7);g.strokeStyle='#ffbd52';g.lineWidth=z*.6;g.stroke()}
+ if(cursor&&tool!=='Pan'){g.strokeStyle='white';g.lineWidth=2;g.strokeRect(ox+cursor.x*z,oy+cursor.y*z,z,z)}
+ requestAnimationFrame(frame)
+}
+function layout(){
+ w=c.clientWidth;h=c.clientHeight;let d=devicePixelRatio;c.width=w*d;c.height=h*d;g.scale(d,d)
+ z=cm*(zoom?.42:1)
+ ox=Math.round(Math.min(0,Math.max(w-W*z,w/2-cx*z)));oy=Math.round(Math.min(0,Math.max(h-H*z,h/2-cy*z)))
+}
+function use(x,y){
+ if(get(x,y)<0)return
+ if(groups.Buildings.includes(tool))build(x,y,tool)
+ else if(tool==='Tree')tree(x,y)
+ else if(groups.Life.includes(tool))life(x,y,tool)
+ else if(tool==='Hammer'){put(x,y,0);folk=folk.filter(p=>Math.round(p.x)!==x||p.y!==y)}
+ else if(tool==='Fire bottle')shots.push({x,y,a:0})
+ else if(tool==='Nuclear bomb'){
+ rings.push({x,y,a:0})
+ for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++)if(i*i+j*j<=100)put(x+i,y+j,0)
+ folk=folk.filter(p=>Math.hypot(p.x-x,p.y-y)>10)
+ }else put(x,y,names.indexOf(tool))
+}
+let cursor,drag
+function pos(e){return {x:Math.floor((e.offsetX-ox)/z),y:Math.floor((e.offsetY-oy)/z)}}
+c.onpointerdown=e=>{
+ c.setPointerCapture(e.pointerId);cursor=pos(e);drag={...cursor,u:e.clientX,v:e.clientY,left:ox,top:oy}
+ if(tool==='Pan')return
+ historyStack.push(structuredClone([map,folk,shots,rings]));if(historyStack.length>35)historyStack.shift()
+ use(cursor.x,cursor.y)
+}
+c.onpointermove=e=>{
+ cursor=pos(e);if(!drag)return
+ if(tool==='Pan'){cx=Math.max(0,Math.min(W,(w/2-drag.left-e.clientX+drag.u)/z));cy=Math.max(0,Math.min(H,(h/2-drag.top-e.clientY+drag.v)/z));layout();return}
+ if(names.includes(tool)||tool==='Hammer'){
+ let dx=cursor.x-drag.x,dy=cursor.y-drag.y,n=Math.max(Math.abs(dx),Math.abs(dy))
+ for(let i=1;i<=n;i++)use(Math.round(drag.x+dx*i/n),Math.round(drag.y+dy*i/n))
+ Object.assign(drag,cursor)
+ }}
+c.onlostpointercapture=()=>drag=null;c.onpointerleave=()=>cursor=null
+function button(parent,label,fn){
+ let el=document.createElement('button');el.textContent=label;$(parent).append(el)
+ el.onclick=()=>{for(let a of $(parent).children)a.className='';el.className='sel';fn()}
+ return el
+}
+for(let group in groups)button('nav',group,()=>{
+ $('section').replaceChildren()
+ for(let k of groups[group]){
+ let el=button('section',k,()=>{
+ tool=k;$('footer').textContent=k+' · '+({Buildings:'Tap at the base of the building. Use Zoom out for a city.',Life:'Tap in the air above the ground.',Move:'Drag the world to explore.',Destroy:'Tap a target. Undo restores the previous scene.',Blocks:'Drag to paint. Choose Move to explore.'}[group])
+ })
+ let icon=document.createElement('i')
+ if(group==='Blocks')icon.style.cssText='box-shadow:inset 0 -5px #0002,inset 0 3px #fff4;background:'+colors[names.indexOf(k)]
+ else icon.textContent=icons[Object.values(groups).slice(1).flat().indexOf(k)]
+ icon.setAttribute('aria-hidden','true');el.setAttribute('aria-label',k);el.prepend(icon)
+ }
+ $('section button').click();$('section').scrollLeft=0
+})
+$('nav button').click()
+$('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Resume':'Pause'}
+$('#undo').onclick=()=>{if(historyStack.length)[map,folk,shots,rings]=historyStack.pop()}
+$('#fit').onclick=e=>{zoom=!zoom;e.target.textContent=zoom?'Normal':'Zoom out';layout()}
+$('#size').onclick=()=>{$('dialog').showModal();$('input').value=cm;$('#line').style.width=3*cm+'px'}
+$('input').oninput=e=>$('#line').style.width=3*e.target.value+'px'
+$('#done').onclick=()=>{cm=+$('input').value;try{localStorage.littleLandsBlockCm=cm}catch{}zoom=false;$('#fit').textContent='Zoom out';$('dialog').close();layout()}
+new ResizeObserver(layout).observe(c);layout();setInterval(()=>{if(!paused)tick()},90);frame()
+</script></html>

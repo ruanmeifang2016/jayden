@@ -1,0 +1,97 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>猫爪号 · 糖果星航</title>
+<style>
+body{margin:0;background:#201651;color:white;font:bold 16px system-ui;text-align:center;overflow:hidden;touch-action:none;user-select:none}canvas{display:block}main{position:absolute;inset:0;pointer-events:none}header{margin-top:10vh;letter-spacing:6px;color:#ffdc96;font-size:14px}h1{font-size:min(14vw,11vh);margin:1vh;color:#fff6e3;text-shadow:0 5px #f67fac,0 9px #572c88;letter-spacing:.08em}footer{position:absolute;bottom:6%;width:100%;font-size:min(3.6vw,16px);text-shadow:0 2px 4px #271652}button{cursor:pointer;pointer-events:auto;border:3px solid #fff6d4;background:#ffda75;color:#522864;font:bold min(5vw,22px) system-ui;padding:12px 46px;border-radius:60px;box-shadow:0 6px #e88769,0 12px 20px #27155270;margin:2.5vh 0}button:active{transform:translateY(4px)}nav{position:absolute;top:14px;width:100%;font-size:min(4vw,18px)}span,#pause{display:inline-block;background:#201741bf;border:1px solid #ffffff55;padding:9px 13px;border-radius:24px;color:white;margin:0 2px;font-size:inherit;box-shadow:none}b{color:#ff92bb}small{display:block;font-size:13px;color:#f4ddff}
+</style>
+<canvas></canvas><nav hidden><span></span><span></span><button id=pause>Ⅱ</button></nav>
+<main><header>✦　糖 果 星 航　✦</header><h1>猫爪号</h1><footer><div>躲开陨石，集齐 10 颗能源星跃迁！</div><button id=go>开始飞行 ▶</button><small>方向键 / 移动鼠标 / 手指拖动</small></footer></main>
+<script>
+const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),pi=Math.PI,R=Math.random, names=['草莓星','薄荷星','布丁星'],colors=['#ff78a4','#43dabe','#ffac4e']
+let w,h,u,t=0,l=0,n,hp,x=0,y=0,X=0,Y=0,objects=[],mode='home',timer,immune,keys={},warp=0
+onresize=()=>{w=innerWidth;h=innerHeight;u=Math.min(w/440,h/570,1.6);let d=Math.min(devicePixelRatio,2);cv.width=w*d;cv.height=h*d;cv.style.width=w+'px';cv.style.height=h+'px';c.scale(d,d)}
+onresize()
+function oval(x,y,a,b,f,r=0){c.beginPath();c.ellipse(x,y,a,b,r,0,2*pi);c.fillStyle=f;c.fill()}
+function grad(a,b,r,f,g){let z=c.createRadialGradient(a,b,0,a,b,r);z.addColorStop(0,f);z.addColorStop(1,g);return z}
+function star(a,b,r,f,k=5){c.beginPath();for(let i=0;i<2*k;i++){let q=i*pi/k,s=i%2?r*.49:r;c.lineTo(a+s*Math.sin(q),b-s*Math.cos(q))}c.closePath();c.fillStyle=f;c.fill()}
+function planet(a,b,r,i){
+c.save();c.translate(a,b);c.scale(r,r);c.rotate(-.28)
+oval(0,0,1.5,1.5,grad(0,0,1.5,colors[i]+'77','#ffffff00'))
+oval(0,0,1,1,grad(-.4,-.6,1.7,'#fff6c9',colors[i]))
+c.save();c.clip();for(let j=-2;j<=2;j++)oval(-.2,j*.42,1,.09,'#ffffff30')
+for(let j=0;j<17;j++)oval(Math.sin(j*36)*.85,Math.cos(j*21)*.85,.035,.064,'#fffad790',.4)
+c.restore();c.beginPath();c.ellipse(0,0,1.48,.31,0,-.82,pi+.82);c.strokeStyle='#ffe4bc';c.lineWidth=.1;c.stroke()
+c.restore()}
+function ship(a,b,s){
+c.save();c.translate(a,b);c.scale(s,s);c.rotate((X-x)*.35+Math.sin(t*2)*.045)
+for(let i=0;i<22;i++){let p=(i/22+t*.85)%1;c.globalAlpha=1-p;star(Math.sin(i*32)*(9+p*34),26+p*117,8-p*5,i%2?'#ffda71':'#fff',4)}
+c.globalAlpha=immune>0?.65+.3*Math.sin(t*26):1
+for(let d of [-1,1]){
+c.save();c.scale(d,1)
+oval(47,14,31,13,'#e66799',.49);oval(47,10,30,11,'#ffafbb',.49)
+c.fillStyle='#fff2db';c.fill(new Path2D('M8 -28 Q49 -82 44 -12 Z'))
+c.fillStyle='#ff90af';c.fill(new Path2D('M19 -30 Q44 -65 39 -18 Z'))
+c.restore()}
+oval(0,3,54,39,'#aa7db3');oval(0,-2,54,39,grad(-14,-26,68,'white','#ffdeb9'))
+oval(0,-5,42,24,'#ba8db2');oval(0,-7,41,23,grad(-9,-25,40,'#7962bc','#252252'))
+oval(-22,-19,10,3,'#ffffff80',-.32)
+for(let d of [-1,1]){oval(d*14,-7,3,5,'#fff');oval(d*23,1,5,2,'#ffa7bb');oval(d*29,29,14,10,'#73518a');oval(d*29,30,10,7,'#66ecff');oval(d*29,31,7,4,'white')}
+c.strokeStyle='white';c.lineWidth=2;c.beginPath();for(let d of [-1,1]){c.moveTo(0,-3);c.quadraticCurveTo(d*3,3,d*7,-3)}c.stroke()
+oval(0,28,6,4,'#f6799d');for(let i=-1;i<=1;i++)oval(i*5,21+i*i,2,2.4,'#f6799d')
+c.restore()}
+const dust=Array.from({length:280},()=>[R(),R(),R()])
+function hud(){$('span').textContent='0'+(l+1)+' · '+names[l];$('span+span').innerHTML='⭐ '+n+'/10　<b>'+'♥'.repeat(hp)+'♡'.repeat(3-hp)+'</b>'}
+function menu(m,title,msg,label){mode=m;$('main').hidden=false;$('nav').hidden=true;$('h1').textContent=title;$('div').textContent=msg;$('#go').textContent=label}
+$('#go').onclick=()=>{
+if(mode!='pause'){
+if(mode=='win')l=0
+if(mode=='next')l++
+n=0;hp=3;timer=immune=0;objects=[];x=X=0;y=Y=.32;warp=1}
+mode='play';$('main').hidden=true;$('nav').hidden=false;hud()}
+$('#pause').onclick=()=>{if(mode=='play')menu('pause','已暂停',names[l]+' · 已收集 '+n+' 颗能源星','继续飞行 ▶')}
+onblur=()=>{keys={};$('#pause').click()}
+onkeydown=e=>{keys[e.key]=1;if(e.key=='Escape')$('#pause').click()}
+onkeyup=e=>keys[e.key]=0
+const clamp=v=>Math.max(-1,Math.min(1,v))
+cv.onpointerdown=cv.onpointermove=e=>{if(mode=='play'){X=clamp((e.clientX-w/2)/(w*.39));Y=clamp((e.clientY-(e.pointerType=='touch'?48:0)-h*.55)/(h*.34))}}
+let last=0
+function frame(ms){
+requestAnimationFrame(frame)
+let dt=Math.min(.05,(ms-last)/1000);last=ms;t+=dt
+let play=mode=='play',cx=w*.5,cy=h*.55
+if(play){
+immune-=dt;warp=Math.max(0,warp-dt)
+X=clamp(X+dt*2*((keys.ArrowRight||0)-(keys.ArrowLeft||0)));Y=clamp(Y+dt*2*((keys.ArrowDown||0)-(keys.ArrowUp||0)))
+x+=(X-x)*dt*10;y+=(Y-y)*dt*10
+timer-=dt
+if(timer<=0){
+let a=n||objects.length?R()*1.7-.85:0,b=n||objects.length?R()*1.6-.8:.32
+objects.unshift({a,b,z:0,good:true})
+for(let j=0;j<=l;j++){let A=R()*2-1,B=R()*2-1;if(Math.hypot(A-a,B-b)>.65)objects.unshift({a:A,b:B,z:0,good:false})}
+timer=1.65-l*.18}
+}
+let bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#151345');bg.addColorStop(.6,['#69499f','#245f8e','#934875'][l]);bg.addColorStop(1,'#322567');c.fillStyle=bg;c.fillRect(0,0,w,h)
+for(let [a,b,r] of dust){let p=(r+t*.08)%1;star(cx+(a-.5)*w*p*2,cy+(b-.5)*h*p*2,(1+4*r)*p*(1+warp*2),r>.8?'#ffe598':'#ffffffae',4)}
+planet(w*.11,h*.29,u*83,(l+1)%3);planet(w*.92,h*.73,u*114,(l+2)%3)
+planet(cx,play?h*.24:h*.405,u*(play?52+n*3:42),l)
+if(!play){ship(cx,cy+Math.sin(t*2)*7,u*1.55);return}
+for(let o of objects){
+o.z+=dt/(3.5-l*.38)
+let p=.13+.87*o.z**1.65,a=cx+o.a*w*.39*p,b=cy+o.b*h*.34*p
+c.save();c.translate(a,b);c.scale(u*p,u*p)
+if(o.good){oval(0,0,54,54,grad(0,0,54,'#ffeb70','#ffc80000'));c.rotate(.2*Math.sin(t*4));star(0,0,29,'#fffbd9');star(0,0,24,'#ffbb28');star(-4,-6,9,'#fff684',4)}
+else{c.rotate(t+o.a);oval(0,0,32,28,grad(-15,-18,50,'#cfa8ba','#493762'));for(let [i,j,r] of [[-11,-8,10],[13,6,8],[-8,15,5]]){oval(i,j+2,r,r,'#bd91ad');oval(i,j,r,r,'#654968')}}
+c.restore()
+if(o.z>=1&&!o.done){
+o.done=true
+if(Math.hypot((x-o.a)*w*.39,(y-o.b)*h*.34)<u*(o.good?70:49)){
+o.remove=true
+if(o.good){n++;warp=.3}else if(immune<=0){hp--;immune=1.6}
+hud()
+if(!hp){menu('retry','再试一次',names[l]+' · 收集了 '+n+' 颗能源星','重试本关');break}
+if(n==10){if(l==2)menu('win','星航完成','三颗星球全部点亮 · 30 / 30','重新出发');else menu('next','跃迁就绪',names[l]+' 10 / 10　→　'+names[l+1],'跃迁到'+names[l+1]);break}
+}}
+}
+objects=objects.filter(o=>!o.remove&&o.z<1.19)
+ship(cx+x*w*.39,cy+y*h*.34,u*.65)
+}
+requestAnimationFrame(frame)
+</script></html>

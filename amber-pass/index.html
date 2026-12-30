@@ -1,0 +1,136 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>琥珀关 · 六角战棋</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#224448,#0b1924 85%);min-height:100dvh;color:#fff5db;font:15px system-ui}main{width:min(98%,1060px);margin:auto;padding:16px 0}header,aside,footer,nav{display:flex;align-items:center;gap:8px}h1{font:900 29px serif;letter-spacing:4px;margin:0 auto 0 0;color:#ffda88}small{color:#9cc4bc;letter-spacing:1px}button,select{background:#234349;color:#ffefcd;border:1px solid #56736b;font:bold 14px system-ui;border-radius:9px;padding:11px;cursor:pointer;touch-action:manipulation}button:hover,button.on{outline:2px solid #f6cb6e}button:disabled{opacity:.45;cursor:default}section{display:grid;grid-template-columns:1fr 262px;gap:16px;margin:16px 0}svg{width:100%;display:block;align-self:center;touch-action:manipulation;filter:drop-shadow(0 8px 5px #07141aaa)}g[data-i]{cursor:pointer}g[data-i]:hover>polygon{stroke:white;stroke-width:3}article{padding:17px;background:#102830;border:1px solid #3d5857;border-radius:16px;display:flex;flex-direction:column;gap:15px}aside{justify-content:space-between;color:#ffc969;font-weight:700}#info{min-height:75px;line-height:1.7;background:#19383c;border-radius:10px;padding:10px;color:#c0e1d8}nav{flex-direction:column}nav button{width:100%;display:flex;justify-content:space-between}#end{background:#ffca6d;color:#382913;font-size:17px;margin-top:auto}footer{justify-content:space-between;flex-wrap:wrap;color:#b7cec6}dialog{border:1px solid #af975e;border-radius:16px;background:#122d35;color:#fce7c2;width:min(94%,460px);line-height:1.7}dialog::backdrop{background:#00131ccc}a{color:#97ddcd}#forces{font-size:13px;color:#ffdb93;border-top:1px solid #395359;padding-top:9px}#log{color:#a3c6be;font-size:13px}strong{color:#85dfef}
+@media(max-width:820px){main{padding:7px 0}section{display:block;margin:6px 0}article{gap:7px;padding:10px}nav{flex-direction:row}nav button{display:block;font-size:12px}button,select{padding:8px;font-size:13px}#info{min-height:45px;font-size:13px;padding:6px}h1{font-size:22px}footer{font-size:12px}#end{font-size:15px}header{padding:0 5px}}
+</style>
+<main><header><h1>⚑ 琥珀关</h1><select id=level aria-label=难度><option>入门</option><option selected>标准</option><option>困难</option></select><button id=rules>玩法</button><button id=reset>重开</button></header>
+<section><svg viewBox="0 0 836 580" aria-label="六角战场"></svg>
+<article><aside><strong id=turn></strong><span id=gold></span></aside>
+<div id=info></div><small>城堡征兵 · 本回合待命</small><nav></nav><div id=log></div><div id=forces></div><button id=end>结束回合　→</button></article></section>
+<footer><span>◆ 蓝军是你　 ·　 占领右侧红色城堡获胜</span><small>琥珀关 v1.0.0</small><a href="../">游戏中心</a></footer><p style="color:#abc8bc;text-align:center;font-size:13px">森林减伤 1　·　村庄回复 2　·　水面不可通行</p></main>
+<dialog><div id=copy></div><button id=ok>知道了</button></dialog>
+<script>
+const $=s=>document.querySelector(s),board=$('svg'),N=63,base=[27,35],vill=[11,31,15,47,51],river=[4,22,40,58],woods=[1,7,12,14,19,25,29,33,37,43,48,50,55,61]
+const kinds=['盾卫','弓手','骑兵'],hp=[10,6,8],power=[4,3,4],speed=[2,2,3],cost=[5,6,8],color=['#237bc2','#cb4939','#927452']
+const cells=Array.from({length:N},(_,i)=>i),row=i=>Math.floor(i/9),col=i=>i%9,ax=i=>col(i)-Math.floor(row(i)/2)
+function dist(i,j){let a=ax(i)-ax(j),b=row(i)-row(j);return Math.max(Math.abs(a),Math.abs(b),Math.abs(a+b))}
+const near=cells.map(i=>cells.filter(j=>dist(i,j)===1&&!river.includes(j)))
+let units,owner,cash,turn,sel,busy,over,message,log,difficulty,epoch=0
+const at=i=>units.find(u=>u.i===i),income=s=>2+vill.filter(i=>owner[i]===s).length
+function add(i,s,k,spent=false){units.push({i,s,k,h:hp[k],spent,moved:false})}
+function start(){
+ epoch++;difficulty=$('#level').selectedIndex;owner=Array(N).fill(2);units=[];cash=[7,[3,7,10][difficulty]];turn=1;sel=null;busy=over=false
+ for(let s of [0,1]){let b=base[s];owner[b]=s;add(b,s,1);add(b+(s?-1:1),s,0);add(b+(s?9:-9),s,2)}
+ log='村庄每回合提供 1 金，并为驻军回复 2 点生命。';message='点击蓝军，再点亮格移动。移动后仍可攻击红框中的敌军。';draw()
+}
+function reach(u){
+ let seen=new Set([u.i])
+ if(!u.moved&&!u.spent)for(let n=0;n<speed[u.k];n++)for(let i of [...seen])for(let j of near[i])if(!at(j))seen.add(j)
+ return [...seen]
+}
+function targets(u,i=u.i){return units.filter(v=>v.s!==u.s&&dist(v.i,i)<=(u.k===1?2:1))}
+function damage(u,v){return power[u.k]-(woods.includes(v.i)?1:0)}
+function move(u,i){
+ u.moved=true;u.i=i
+ if(vill.includes(i))owner[i]=u.s
+ if(i===base[1-u.s]){over=true;message=u.s?'城堡失守，红军获胜。':'攻下琥珀关！蓝军获胜。';log='共用 '+turn+' 回合';return}
+ if(!targets(u).length)u.spent=true
+}
+function hit(u,v){
+ let d=damage(u,v);v.h-=d;u.spent=true
+ log=(u.s?'红':'蓝')+kinds[u.k]+' 攻击 '+kinds[v.k]+'，造成 '+d+' 点伤害'+(v.h<=0?'，击退敌军。':'。')
+ if(v.h<=0)units.splice(units.indexOf(v),1)
+}
+function spawn(s){return [base[s],...near[base[s]]].find(i=>!at(i))}
+function buy(s,k){
+ let i=spawn(s);if(i===undefined||cash[s]<cost[k])return
+ cash[s]-=cost[k];add(i,s,k,true);return true
+}
+function pick(i){
+ if(busy||over)return
+ let v=at(i)
+ if(v&&v.s===0){
+ sel=v;message=kinds[v.k]+'　生命 '+v.h+'/'+hp[v.k]+'　攻击 '+power[v.k]+'　射程 '+(v.k===1?2:1)+'　'+(v.spent?'已行动':v.moved?'可攻击':'移动 '+speed[v.k]+' 格')
+ }else if(sel&&!sel.spent&&v&&targets(sel).includes(v)){
+ hit(sel,v);sel=null;message='攻击完成。选择下一支蓝军。'
+ }else if(sel&&!v&&reach(sel).includes(i)){
+ move(sel,i);if(!over)message=sel.spent?'移动完成。选择下一支蓝军。':'还可以攻击！点击红框中的敌人。'
+ }else message=v?'敌方'+kinds[v.k]+' · 生命 '+v.h+' · 攻击 '+power[v.k]:'请选择蓝军或高亮的目标格。'
+ draw()
+}
+function refresh(s){
+ cash[s]+=income(s)
+ for(let u of units.filter(u=>u.s===s)){
+ u.spent=u.moved=false
+ if(vill.includes(u.i)||u.i===base[s])u.h=Math.min(hp[u.k],u.h+2)
+ }
+}
+function ai(u){
+ let best=-Infinity,dest=u.i
+ for(let i of reach(u)){
+ let enemy=targets(u,i),danger=units.filter(v=>!v.s&&dist(i,v.i)<=(v.k===1?2:1)).length
+ let score=-dist(i,base[0])*2+(woods.includes(i)?1:0)-danger*.7
+ if(enemy.length)score+=5+(enemy.some(v=>v.h<=damage(u,v))?5:0)
+ if(vill.includes(i)&&owner[i]!==1)score+=7
+ if(i===base[0])score+=1000
+ if(score>best){best=score;dest=i}
+ }
+ move(u,dest)
+ let target=targets(u).sort((a,b)=>a.h-b.h)[0]
+ if(target&&!over)hit(u,target)
+}
+async function finish(){
+ if(over){start();return}
+ if(busy)return
+ let id=epoch;busy=true;sel=null;message='红军行动中…';refresh(1);draw()
+ for(let u of units.filter(v=>v.s)){
+ await new Promise(resolve=>setTimeout(resolve,230))
+ if(epoch!==id)return
+ ai(u);draw();if(over){busy=false;draw();return}
+ }
+ if(difficulty||turn%2===0)buy(1,turn%3===0?2:turn%2?0:1)
+ turn++;refresh(0);busy=false;message='轮到蓝军。优先控制河道的三处渡口。';draw()
+}
+const pine='<path d="M-3 11h6v10h-6z" fill="#875633"/><path d="M0-24L-15 10H15Z" fill="#19594b"/><path d="M0-24L-12-1H12Z" fill="#39815a"/>'
+function art(i){
+ let home=base.includes(i),flag=color[owner[i]]
+ if(river.includes(i))return '<path d="M-28 -9q8 6 16 0t16 0t16 0M-16 9q8 6 16 0t16 0t16 0" stroke="#95d9d5" fill="none" stroke-width="4"/>'
+ if(woods.includes(i))return '<g transform="translate(-13 4)">'+pine+'</g><g transform="translate(10 -5)">'+pine+'</g>'
+ if(home||vill.includes(i))return '<g transform="translate(0 '+(at(i)?-20:0)+')"><path fill="#fbe3a9" stroke="#665039" stroke-width="3" d="'+(home?'M-28 19V-18h9v7h9v-7h20v7h9v-7h9v37Z':'M-19 17v-22L0-20 19-5V17Z')+'"/><path d="M-7 17V6a7 7 0 0114 0v11" fill="#644732"/><path d="M0-17V-40" stroke="#44392e" stroke-width="3"/><path d="M0-40h26l-6 8 6 8H0Z" fill="'+flag+'"/></g>'
+ return '<path d="M-19 4l-4-6m4 6 3-9M16 18l-2-7m2 7 5-6" stroke="#598f57" stroke-width="3" opacity=".55"/>'
+}
+function token(u){
+ let c=color[u.s],symbol=['M-11-11H11V1Q9 10 0 15Q-9 10-11 1Z','M-12 12L12-12M1-12H12V-1M-12-8Q9-5 8 12','M-12 12L-5-2-14-4-4-15 3-10 7-14Q14-4 12 12Z'][u.k]
+ return '<g opacity="'+(u.spent&&!u.s?'.68':'1')+'"><circle cy="4" r="25" fill="#243639"/><circle r="24" stroke="#fff1c5" stroke-width="3" fill="'+c+'"/><path d="'+symbol+'" fill="none" stroke="white" stroke-linejoin="round" stroke-width="4"/><rect x="-23" y="29" width="46" height="7" rx="3" fill="#293734"/><rect x="-23" y="29" width="'+46*u.h/hp[u.k]+'" height="7" rx="3" fill="#adf579"/></g>'
+}
+function draw(){
+ let moves=sel?reach(sel):[],foes=sel&&!sel.spent?targets(sel):[]
+ $("#forces").textContent=["蓝军","红军"].map((name,s)=>name+" "+units.filter(u=>u.s===s).length+" 队 · "+(income(s)-2)+" 村").join("　/　")
+ board.innerHTML=cells.map(i=>{
+ let u=at(i),active=sel&&u===sel,attack=foes.includes(u),lit=moves.includes(i)
+ let fill=river.includes(i)?'#459bb5':woods.includes(i)?'#72a868':vill.includes(i)||base.includes(i)?'#e1bd76':col(i)===4?'#c7ad79':['#99bf70','#a6c977','#9fc57a'][(i*13+row(i))%3]
+ return '<g data-i="'+i+'" transform="translate('+(50+86*col(i)+43*(row(i)%2))+' '+(68+75*row(i))+')"><polygon points="0,-49 42,-24 42,24 0,49 -42,24 -42,-24" fill="'+(lit&&!active?'#89e4cb':fill)+'" stroke="'+(attack?'#ff5344':active?'#ffdc52':lit?'#d5fff0':'#537952')+'" stroke-width="'+(attack||active?6:1)+'"/>'+art(i)+(u?token(u):lit?'<circle r="8" fill="#19776b"/>':'')+'</g>'
+ }).join('')
+ $('#turn').textContent='第 '+turn+' 回合 · '+(over?'终局':busy?'红军':'蓝军')
+ $('#gold').textContent='◆ '+cash[0]+' 金 (+'+income(0)+')'
+ $('#info').textContent=message;$('#log').textContent=log
+ $('#end').textContent=over?'再战一局':busy?'红军行动中':'结束回合　→';$('#end').disabled=busy&&!over
+ document.querySelectorAll('nav button').forEach((b,k)=>b.disabled=busy||over||cost[k]>cash[0]||spawn(0)===undefined)
+}
+board.onclick=e=>{let tile=e.target.closest('[data-i]');if(tile)pick(+tile.dataset.i)}
+kinds.forEach((k,n)=>{
+ let b=document.createElement('button');b.innerHTML='<span>'+k+' · '+['耐久','远射','机动'][n]+'</span> '+cost[n]+'金'
+ b.onclick=()=>{if(buy(0,n)){message=k+'已抵达我方城堡附近，下回合可行动。';draw()}}
+ $('nav').append(b)
+})
+function modal(html,action){
+ $('#copy').innerHTML=html;$('#ok').textContent=action?'确认重开':'知道了'
+ $('#ok').onclick=()=>{$('dialog').close();if(action)start()}
+ $('dialog').showModal()
+}
+$('#rules').onclick=()=>modal('<h2>攻下红旗城堡</h2>蓝军先行。点击己方单位，选择青色格移动，再点击红框目标攻击。原地攻击也会结束该单位行动。<p>盾卫耐打，弓手射程两格，骑兵可走三格。树林减伤 1，水面无法通过。不能穿过其他单位。</p><p>走进村庄即可插旗。每个村庄每回合多收 1 金，驻守村庄或己方城堡回复 2 点生命。占领敌方城堡立即获胜。</p>入门敌军隔回合征兵。标准与困难每回合尝试征兵，困难开局多 3 金。<p>玩法参考 <a target="_blank" rel="noopener" href="https://github.com/wesnoth/wesnoth">The Battle for Wesnoth</a> · 独立制作</p>')
+$('#reset').onclick=()=>modal('<h2>重新开局？</h2>本局进度会丢失。<button onclick="this.closest(\'dialog\').close()">取消</button>',true)
+$('#level').onchange=()=>$('#reset').click()
+$('dialog').onclose=()=>$('#level').selectedIndex=difficulty
+$('#end').onclick=finish;start()
+</script></html>

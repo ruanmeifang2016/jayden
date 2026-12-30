@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>English Castle 5.8</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #101c2e;
+        color: #f4f7ff;
+        font-family: system-ui, sans-serif;
+        min-height: 100dvh;
+      }
+      main {
+        max-width: 900px;
+        margin: auto;
+        padding: 10px;
+      }
+      button {
+        font: inherit;
+        font-weight: 700;
+        border: 0;
+        border-radius: 8px;
+        padding: 9px;
+        cursor: pointer;
+        color: #f4f7ff;
+        background: #344961;
+        touch-action: manipulation;
+      }
+      button:disabled {
+        opacity: 0.38;
+        cursor: default;
+      }
+      button:focus-visible {
+        outline: 3px solid #ffda73;
+      }
+      .menu {
+        max-width: 520px;
+        margin: 4vh auto;
+        text-align: center;
+      }
+      .crest {
+        font-size: 66px;
+      }
+      h1 {
+        font-size: 30px;
+        margin: 4px;
+      }
+      p {
+        margin: 8px 0;
+        color: #b8c9e0;
+      }
+      .level {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        text-align: left;
+        margin: 9px 0;
+        padding: 16px 18px;
+        background: #263b55;
+        border-left: 5px solid var(--accent);
+      }
+      .level small {
+        display: block;
+        font-size: 13px;
+        color: #c4d1e4;
+        font-weight: 400;
+        margin-top: 4px;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        font-size: 14px;
+        margin: 5px 0;
+      }
+      .status {
+        font-size: 13px;
+        color: #bad6ed;
+      }
+      .meter {
+        height: 7px;
+        background: #3a4c63;
+        border-radius: 9px;
+        overflow: hidden;
+        flex: 1;
+      }
+      .meter div {
+        height: 100%;
+        transition: width 0.15s;
+      }
+      .arena {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 39vh;
+        object-fit: contain;
+        background: #a9dcee;
+        border-radius: 10px;
+      }
+      .stats {
+        font-size: 13px;
+        font-weight: 600;
+        color: #dcf1ff;
+        display: flex;
+        justify-content: space-between;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .shop {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 4px;
+        margin: 5px 0;
+      }
+      .shop button {
+        padding: 6px 2px;
+        font-size: 12px;
+        min-height: 43px;
+      }
+      .bosses {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+      }
+      .boss {
+        flex: 0 0 145px;
+        background: #283a51;
+        border-radius: 6px;
+        padding: 4px 6px;
+        font-size: 12px;
+      }
+      .boss .meter {
+        height: 5px;
+        margin-top: 3px;
+      }
+      .question {
+        padding: 7px;
+        background: #22344c;
+        border-radius: 9px;
+        margin-top: 5px;
+      }
+      .wordrow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 5px 0;
+        align-items: center;
+      }
+      .answer {
+        min-height: 37px;
+        border: 1px dashed #7e96b5;
+        border-radius: 6px;
+        padding: 4px;
+      }
+      .tile {
+        background: #e3edf8;
+        color: #1b314b;
+        padding: 7px 10px;
+        font-size: 16px;
+        box-shadow: 0 2px #8ba0ba;
+      }
+      .actions {
+        display: flex;
+        gap: 5px;
+      }
+      .actions button {
+        flex: 1;
+      }
+      .actions .primary {
+        background: #5cdf9c;
+        color: #103427;
+        flex: 3;
+      }
+      .feedback {
+        min-height: 20px;
+        font-size: 14px;
+        line-height: 1.35;
+        margin-top: 4px;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .badge {
+        color: #ffd575;
+      }
+      .rec {
+        background: #283c55;
+        padding: 6px;
+        border-radius: 6px;
+      }
+      .rec button {
+        font-size: 13px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 5px;
+      }
+      .top strong {
+        font-size: 16px;
+      }
+      .subtle {
+        color: #a9c2de;
+      }
+      .danger {
+        color: #ff9c91;
+      }
+      @media (min-width: 740px) {
+        .arena {
+          max-height: 43vh;
+        }
+        .shop button {
+          font-size: 14px;
+        }
+        .question {
+          padding: 10px;
+        }
+        .tile {
+          font-size: 17px;
+        }
+      }
+      @media (max-width: 420px) {
+        main {
+          padding: 5px;
+        }
+        .shop {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .shop button {
+          min-height: 31px;
+        }
+        .tile {
+          font-size: 14px;
+          padding: 6px 8px;
+        }
+        .row {
+          font-size: 12px;
+        }
+        .arena {
+          max-height: 31vh;
+        }
+      }
+      details {
+        padding: 12px;
+        text-align: left;
+        background: #22344c;
+        border-radius: 12px;
+        margin: 12px 0;
+      }
+      summary {
+        cursor: pointer;
+      }
+      #review button {
+        margin: 6px;
+      }
+      #stars {
+        color: #ffd453;
+      }
+      .top {
+        flex-wrap: wrap;
+      }
+      body {
+        background: radial-gradient(ellipse at top, #214669, #101c2e 75%);
+      }
+      .level:hover {
+        background: #345778;
+      }
+      @media (min-width: 950px) and (max-height: 850px) {
+        main {
+          max-width: 1230px;
+        }
+        #game {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 260px;
+          gap: 5px;
+        }
+        #game > * {
+          grid-column: 1;
+        }
+        .top,
+        .question {
+          grid-column: 1/-1 !important;
+        }
+        .shop,
+        #game > .row:has(#recToggle),
+        #rec,
+        .bosses,
+        .stats {
+          grid-column: 2 !important;
+        }
+        .shop {
+          grid-row: 2/4;
+          grid-template-columns: repeat(2, 1fr);
+          align-self: start;
+        }
+        .arena {
+          grid-row: 3/8;
+          max-height: 48vh;
+        }
+        .bosses {
+          grid-row: 4;
+        }
+        .stats {
+          grid-row: 5;
+        }
+        .hidden {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="menu" class="menu">
+        <div class="crest">🏰</div>
+        <h1>ENGLISH CASTLE <span class="badge">5.8</span></h1>
+        <p>强盗城防 · 五种难度全部解锁</p>
+        <button id="resume" class="primary">继续游戏</button>
+        <div id="levels"></div>
+        <details>
+          <summary>错题本与单关重练</summary>
+          <div id="review"></div>
+        </details>
+        <button id="reset">重新开始全部游戏</button>
+      </section>
+      <section id="game" class="hidden">
+        <div class="top">
+          <strong id="mode"></strong><span id="stars" class="badge"></span
+          ><span class="badge" id="xp"></span><span id="bricks"></span
+          ><button id="pause" aria-label="暂停">Ⅱ</button
+          ><button id="back" aria-label="地图">☰</button>
+        </div>
+        <div class="row">
+          <span>🏰 城堡</span>
+          <div class="meter">
+            <div id="hpbar" style="background: #54d893"></div>
+          </div>
+          <b id="hp"></b><span>🧱 城墙</span>
+          <div class="meter">
+            <div id="wbar" style="background: #69b6fe"></div>
+          </div>
+          <b id="whp"></b>
+        </div>
+        <canvas
+          class="arena"
+          id="arena"
+          width="900"
+          height="390"
+          aria-label="卡通城堡战场"
+        ></canvas>
+        <div id="bosses" class="bosses"></div>
+        <div class="row stats" id="stats"></div>
+        <div class="shop">
+          <button id="buyW"></button
+          ><button id="repair">🧱 修墙<br />10砖</button
+          ><button id="buyL"></button><button id="buyM"></button
+          ><button id="bomb"></button><button id="skull"></button>
+        </div>
+        <div class="row">
+          <span id="notice" class="status"></span
+          ><button id="recToggle" style="font-size: 12px; padding: 5px 8px">
+            ♻ 回收
+          </button>
+        </div>
+        <div id="rec" class="rec hidden">
+          <span id="scraps"></span>
+          <div class="row">
+            <button id="recR">重造机器人</button
+            ><button id="recL">岩浆 +5</button>
+          </div>
+        </div>
+        <div class="question">
+          <div class="row">
+            <b id="progress"></b><span id="rate" class="badge"></span>
+          </div>
+          <div id="answer" class="answer wordrow"></div>
+          <div id="words" class="wordrow"></div>
+          <div class="actions">
+            <button id="clear">清空</button
+            ><button id="submit" class="primary">提交答案</button
+            ><button id="next" class="primary hidden">下一题</button>
+          </div>
+          <div id="feedback" class="feedback" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+    <script src="bank.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

@@ -3,7 +3,7 @@
 body{margin:0;background:#201651;color:white;font:bold 16px system-ui;text-align:center;overflow:hidden;touch-action:none;user-select:none}canvas{display:block}main{position:absolute;inset:0;pointer-events:none}header{margin-top:10vh;letter-spacing:6px;color:#ffdc96;font-size:14px}h1{font-size:min(14vw,11vh);margin:1vh;color:#fff6e3;text-shadow:0 5px #f67fac,0 9px #572c88;letter-spacing:.08em}footer{position:absolute;bottom:6%;width:100%;font-size:min(3.6vw,16px);text-shadow:0 2px 4px #271652}button{cursor:pointer;pointer-events:auto;border:3px solid #fff6d4;background:#ffda75;color:#522864;font:bold min(5vw,22px) system-ui;padding:12px 46px;border-radius:60px;box-shadow:0 6px #e88769,0 12px 20px #27155270;margin:2.5vh 0}button:active{transform:translateY(4px)}nav{position:absolute;top:14px;width:100%;font-size:min(4vw,18px)}span,#pause{display:inline-block;background:#201741bf;border:1px solid #ffffff55;padding:9px 13px;border-radius:24px;color:white;margin:0 2px;font-size:inherit;box-shadow:none}b{color:#ff92bb}small{display:block;font-size:13px;color:#f4ddff}
 </style>
 <canvas></canvas><nav hidden><span></span><span></span><button id=pause>Ⅱ</button></nav>
-<main><header>✦　糖 果 星 航　✦</header><h1>猫爪号</h1><footer><div>躲开陨石，集齐 10 颗能源星跃迁！</div><button id=go>开始飞行 ▶</button><small>方向键 / 移动鼠标 / 手指拖动</small></footer></main>
+<main><header>✦　糖 果 星 航　✦</header><h1>猫爪号</h1><footer><div>躲开陨石，集齐 10 颗能源星跃迁！</div><button id=go>开始飞行 ▶</button><small>方向键 / 移动鼠标 / 手指拖动　·　v1.0.0</small></footer></main>
 <script>
 const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),pi=Math.PI,R=Math.random, names=['草莓星','薄荷星','布丁星'],colors=['#ff78a4','#43dabe','#ffac4e']
 let w,h,u,t=0,l=0,n,hp,x=0,y=0,X=0,Y=0,objects=[],mode='home',timer,immune,keys={},warp=0

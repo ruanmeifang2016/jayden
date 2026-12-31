@@ -1,0 +1,28 @@
+#goal{display:none}
+#dock{display:flex;justify-content:center;gap:6px;padding:9px;background:#103e43;border-top:3px solid #81ebc3}
+#dock button{background:#225457;border:1px solid #498380;color:#d6fff1}
+#dock #mission,.primary{background:#ffda72;color:#233043;box-shadow:0 3px #cd8f46;border:0}
+#lesson{padding:22px;background:#fffcf2;border:3px solid #fff;border-radius:22px;width:min(94vw,485px);max-height:90dvh;box-shadow:0 16px 60px #10203565;line-height:1.55}
+#lesson::backdrop{background:#092d4299;backdrop-filter:blur(3px)}
+#lesson h2{font-size:22px;line-height:1.45;margin:12px 0}
+#lesson h3{margin:8px 0}
+#lesson button{margin:4px 4px 4px 0;padding:11px 14px}
+#lesson small{color:#386960;font-weight:bold}
+#lesson a{color:#16665c}
+#lesson .option{display:block;width:100%;text-align:left;background:#e3f3eb;border:1px solid #bddfd2;color:#163d38;white-space:normal}
+#lesson .choice{font-size:18px;min-width:27%}
+#lesson .wrong{background:#a74430}
+#lesson .note{background:#e4f1ec;color:#174f49;padding:12px;border-radius:12px;margin:12px 0}
+#lesson .close{float:right;background:#ebe8d9;color:#33443b;margin:0}
+#lesson button:disabled{opacity:.65}
+#lesson table{font-size:13px;width:100%;text-align:left}
+#lesson td{border-bottom:1px solid #e1dfcf;padding:4px}
+#lesson progress{width:100%;accent-color:#27977d}
+#lesson .words{font-size:20px;min-height:55px;padding:10px;border-bottom:2px dashed #68a595}
+#lesson .summary{font-size:24px;font-weight:800;color:#216b64}
+@media(max-width:600px){#dock{padding:7px 3px;gap:3px}#dock button{padding:9px 5px;font-size:12px}#lesson{padding:15px}#lesson button{padding:10px}#lesson h2{font-size:20px}#mission{white-space:normal}}
+@media(max-height:500px){footer,.hud span,#town{display:none}section{min-height:0!important;flex-shrink:0}section button i{display:none}header,nav,#dock,section{padding:3px}.hud{top:43px}}
+#lesson textarea{display:block;width:100%;min-height:135px;padding:12px;font:17px/1.4 system-ui;border:2px solid #70beba;border-radius:12px;resize:vertical}
+#lesson .note{white-space:pre-line}
+#lesson .choice{white-space:normal;max-width:100%}
+#lesson .close{font-size:20px;padding:3px 11px}

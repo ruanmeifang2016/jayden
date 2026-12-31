@@ -21,11 +21,11 @@ dialog{border:none;border-radius:14px;width:min(94vw,410px);color:#192838}dialog
 #lab a{color:#135885}
 nav button.sel{background:#79e3c4}
 section button.sel{transform:translateY(-3px)}
-section{padding-inline:10px}
+section{padding-inline:10px}section:has([aria-label="Laser"]){flex-wrap:wrap;overflow:visible}section:has([aria-label="Laser"]) button{min-width:0;padding:4px;font-size:11px}
 @media(max-width:600px){.hud{top:49px;left:6px;gap:4px}.hud button,.hud span{font-size:11px;padding:7px}header small{display:none}header button{padding:7px 5px}section{min-height:80px}}
 </style>
-<header><b>🌱 Little Lands <small style="font-size:10px">v1.2.0</small></b><button id=undo>Undo</button><button id=pause>Pause</button><button id=fit>Zoom out</button><button id=size>1 cm</button></header>
-<canvas></canvas>
+<header><b>🌱 Little Lands <small style="font-size:10px">v1.3.0</small></b><button id=undo>Undo</button><button id=pause>Pause</button><button id=fit>Zoom out</button><button id=size>1 cm</button></header>
+<canvas></canvas><button hidden id="alertWater" style="position:absolute;top:145px;align-self:center;background:#b83346;z-index:3"></button>
 <div class=hud><button id=guide>★ Lab</button><span id=goal></span><button id=brush>1×1</button><button id=town></button></div><nav></nav><section></section><footer></footer>
 <dialog><h2>Match a real ruler</h2>Adjust the line to exactly 3 cm. Each block will be one third of its length at normal zoom.<div id=line></div><input type=range min=15 max=100 step=.1><button id=done>Done</button></dialog>
 <dialog id=lab><button style="float:right" onclick="this.parentNode.close()">Close</button><h2>Field notebook</h2>
@@ -35,13 +35,13 @@ section{padding-inline:10px}
 <p>Choose a starting world. Undo brings your previous world back.</p>
 <button id=valley>Valley</button><button id=volcano>Volcano</button><button id=blank>Flat land</button>
 <hr><button id=save>Save world</button><button id=load>Load world</button><output></output>
-<p>Little Lands v1.2.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
+<p>Little Lands v1.3.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),W=100,H=42,F=25,R=Math.random
 const names='Air Grass Dirt Stone Sand Water Wood Leaves Brick Glass Steel Snow Clay Fire Lava Steam Seed Ice Spring'.split(' ')
 const colors='none 78bd47 a36a48 8997a4 f5ce7c 299deb af6940 48a858 c66049 84d9eb 556682 f3fbff e49465 ff6625 ff542c bde6f3 aadd39 b2f5ff 2765bb'.split(' ').map(x=>'#'+x)
-const groups={Blocks:['Water','Lava','Sand','Seed','Spring','Ice',...names.slice(1,5),...names.slice(6,13)],Buildings:['Worksite','Cottage','Villa','Tower','Shop','Whole city'],Life:['Villager','Rabbit','Bird','Tree'],Destroy:['Hammer','Fire','Fire bottle','Nuclear bomb'],Move:['Pan']}
-const icons='🚧 🏠 🏡 🏢 🏪 🏙️ 🧑 🐇 🐦 🌳 🔨 🔥 🧨 ☢️ ✥'.split(' ')
+const groups={Blocks:['Water','Lava','Sand','Seed','Spring','Ice',...names.slice(1,5),...names.slice(6,13)],Buildings:['Worksite','Cottage','Villa','Tower','Shop','Whole city'],Life:['Villager','Rabbit','Bird','Tree'],Destroy:['Hammer','Wrecking ball','Laser','Quake','Flood','Tsunami','Fire','Fire bottle','Nuclear bomb'],Move:['Pan']}
+const icons='🚧 🏠 🏡 🏢 🏪 🏙️ 🧑 🐇 🐦 🌳 🔨 🏗️ ⚡ 🌋 💦 🌊 🔥 🧨 ☢️ ✥'.split(' ')
 let map=Array.from({length:H},(_,y)=>Array.from({length:W},()=>y<F?0:y===F?1:y<F+4?2:3)),folk=[],shots=[],rings=[],historyStack=[],paused=false,tool='Grass',zoom=false,cm=96/2.54,cx=48,cy=F-2,z,ox,oy,w,h,t=0
 try{cm=+localStorage.littleLandsBlockCm||cm}catch{}
 const get=(x,y)=>map[y]?.[x]??-1
@@ -117,8 +117,92 @@ function develop(p,x,y){
  }
 }
 census()
-function snapshot(){return structuredClone([map,folk,shots,rings,jobs,wins,town])}
-function restore(data){[map,folk,shots,rings,jobs,wins,town=settlement()]=data;census();fx=[];progress()}
+let events=[]
+const pass=(x,y)=>[0,5,15].includes(get(x,y))
+function rescue(p,air=false){
+ let x=Math.round(p.x),y=p.y
+ if(!air&&pass(x,y))return
+ for(let r=0;r<W+H;r++)for(let dy=-r;dy<=r;dy++){
+ let dx=r-Math.abs(dy)
+ for(let u of [x-dx,x+dx]){
+ let j=y+dy
+ if(pass(u,j)&&(!air||get(u,j)===0&&get(u,j+1)>0&&get(u,j+1)!==5)){
+ p.x=u;p.y=j;return
+ }
+ }}
+ p.x=Math.min(W-1,Math.max(0,x));p.y=0;put(p.x,0,0)
+}
+function safety(){
+ let risk=[]
+ for(let p of folk){
+ rescue(p)
+ if(p.k==='Villager'&&p.air<50)risk.push(p)
+ }
+ let a=$('#alertWater')
+ a.hidden=!risk.length
+ if(risk.length){
+ a.textContent='⚠ 溺水危险 × '+risk.length+' · 点击救援'
+ a.onclick=()=>{for(let p of risk){rescue(p,true);p.air=60}cx=risk[0].x;cy=Math.max(5,risk[0].y-2);layout();safety()}
+ }
+}
+function walk(p){
+ let x=Math.round(p.x),y=p.y,wet=get(x,y)===5
+ p.air=wet&&![0,15].includes(get(x,y-1))?Math.max(0,(p.air??60)-1):60
+ if(!p.air){rescue(p,true);p.air=60;return true}
+ if(wet&&get(x,y-1)===5&&t%3===0){p.y--;return true}
+ if(get(x,y+1)===0||get(x,y+1)===15){p.y++;return true}
+ if(!wet&&get(x,y+1)===5){p.y++;return true}
+ if(!wet)return false
+ step(p,.14)
+ return true
+}
+function step(p,speed){
+ let x=Math.round(p.x),nx=p.x+p.d*speed,u=Math.round(nx),y=p.y
+ if(pass(u,y))p.x=nx
+ else if(pass(x,y-1)&&pass(u,y-1)){p.y--;p.x=u}
+ else {p.d*=-1;p.x=x}
+}
+function disaster(e){
+ let {x,y,k}=e,a=e.a++,d=e.d
+ function smash(i,j){
+ if(get(i,j)>0){if(fx.length<350)spark(i,j,'#ffb35b');put(i,j,0)}
+ }
+ if(k==='Laser'){
+ for(let j=0;j<=y;j++)smash(x,j)
+ return a<5
+ }
+ if(k==='Wrecking ball'){
+ let angle=Math.sin((a-10)*Math.PI/20)*1.15
+ e.u=x+6*Math.sin(angle);e.v=y-6+6*Math.cos(angle)
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)smash(Math.round(e.u)+i,Math.round(e.v)+j)
+ return a<30
+ }
+ if(k==='Quake'){
+ for(let i of new Set([x-a,x+a])){
+ if(i<0||i>=W)continue
+ let floor=map.findIndex(r=>r[i]>0)
+ if(floor<0)continue
+ let depth=1+Math.floor(R()*4)
+ for(let j=H-1;j>=floor;j--)put(i,j,j-depth>=floor?get(i,j-depth):0)
+ spark(i,floor,'#ba8151')
+ }
+ return a<14
+ }
+ if(k==='Flood'){
+ for(let i=-6;i<=6;i++)if(get(x+i,y)===0)put(x+i,y,5)
+ return a<23
+ }
+ let front=x+d*a
+ for(let i=0;i<5;i++)for(let j=0;j<9-i;j++){
+ let u=front-d*i,v=y-j
+ if([0,6,7,8,9,16,19].includes(get(u,v)))put(u,v,5)
+ }
+ for(let p of folk)if(Math.abs(p.x-front)<2&&p.y<=y&&p.y>y-9&&pass(front+d,p.y))p.x=front+d
+ if(fx.length<300)spark(front,y-8,'#dcffff')
+ return a<32&&front>=0&&front<W
+}
+function snapshot(){return structuredClone([map,folk,shots,rings,jobs,wins,town,events,cx,cy])}
+function restore(data){[map,folk,shots,rings,jobs,wins,town=settlement(),events=[],cx=48,cy=23]=data;layout();safety();census();fx=[];progress()}
 function checkpoint(){historyStack.push(snapshot());if(historyStack.length>35)historyStack.shift()}
 const starter=snapshot()
 function reset(which){
@@ -142,6 +226,7 @@ $('#save').onclick=()=>{try{localStorage.littleLandsWorld=JSON.stringify(snapsho
 $('#load').onclick=()=>{try{let data=JSON.parse(localStorage.littleLandsWorld);if(!data)throw Error();checkpoint();restore(data);$('#lab').close()}catch{$('output').textContent=' No saved world.'}}
 progress()
 function tick(){
+ events=events.filter(disaster);safety()
  fx=fx.filter(p=>{p.x+=p.dx;p.y+=p.dy;p.dy+=.06;return --p.a})
  if(t%5===0)census()
  jobs=jobs.filter(j=>get(j.x,j.y)===19)
@@ -200,6 +285,7 @@ function tick(){
  }}
  for(let p of folk){
  let bird=p.k==='Bird',x=Math.round(p.x)
+ if(p.k==='Villager'){p.task='';if(walk(p))continue}
  if(!bird&&get(x,p.y+1)===0){p.y++;continue}
  let working=false
  if(p.k==='Villager'){
@@ -232,6 +318,7 @@ function tick(){
  }
  if(working)continue
  }
+ if(p.k==="Villager"){step(p,.09);continue}
  let nx=p.x+p.d*(bird?.17:.075),u=Math.round(nx)
  if(R()<.015||get(u,p.y)!==0||!bird&&get(u,p.y+1)===5)p.d*=-1
  else p.x=nx
@@ -240,6 +327,7 @@ function tick(){
  if(++s.a<12)return true
  for(let i=-2;i<=2;i++)ignite(s.x+i,s.y)
  return false})
+ safety()
  rings=rings.filter(r=>++r.a<12)
 }
 function rect(x,y,a,b,col){g.fillStyle=col;g.fillRect(x,y,a,b)}
@@ -270,19 +358,40 @@ function tile(x,y,v){
  if(v===9){g.strokeStyle='#344660';g.lineWidth=z*.09;g.strokeRect(X,Y,z,z);q(3,3,3,8,'#efffff');q(0,7,16,1,'#465978')}
 }
 function frame(){
+ g.save()
+ if(events.some(e=>e.k==='Quake'))g.translate(Math.sin(t*12)*5,Math.cos(t*7)*4)
+
  let sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#6cc6f7');sky.addColorStop(.7,'#dcf8ef');rect(0,0,w,h,sky)
  let horizon=oy+F*z
- rect(w*.77,45,58,58,'#fff0a0')
+ let sun=w*.8,glow=g.createRadialGradient(sun,84,20,sun,84,130)
+ glow.addColorStop(0,'#fff3ae');glow.addColorStop(1,'#fff8ad00')
+ rect(sun-130,0,260,220,glow)
+ g.beginPath();g.arc(sun,84,29,0,Math.PI*2);g.fillStyle='#fffbd0';g.fill()
+ for(let i=-300;i<w+300;i+=220){
+ let peak=i+ox*.06,top=horizon-155+Math.sin(i)*45
+ for(let j=0;j<210;j+=5){
+ rect(peak-j,top+j,j*2+5,6,j<28?'#f1ffff':'#92bdcb')
+ rect(peak,top+j,j+5,6,j<32?'#d7eef7':'#79a8bf')
+ }}
+
  for(let i=0;i<10;i++){let x=(i*295+t*.26)%2950-150+ox*.08,y=35+i%3*43;rect(x,y,122,17,'#ffffffbf');rect(x+24,y-19,62,19,'#ffffffbf')}
  for(let j=0;j<2;j++)for(let i=0;i<w;i+=16){
  let a=horizon-75+j*42+Math.round(Math.sin((i-ox*.18)/85+j*4)*3+Math.cos(i/38))*12
- rect(i,a,16,h,j?'#71bb91':'#94cfc0')
+ rect(i,a,16,h,j?'#62aa83':'#94cfc0')
+ if(j&&i%48===0)for(let n=0;n<6;n++)rect(i-3*n,a-32+6*n,6*n+4,7,'#559e7a')
  }
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(map[y][x]&&ox+x*z<w&&ox+(x+1)*z>0)tile(x,y,map[y][x])
  for(let p of folk){
  let q=(x,y,a,b,col)=>rect(ox+(p.x+x/16)*z,oy+(p.y+y/16)*z,a*z/16,b*z/16,col)
  if(p.k==='Villager'){
- q(4,1,8,7,'#ffc58a');q(3,0,10,3,'#4a3338');q(8+p.d*2,4,1.5,2,'#242433');q(4,8,8,5,p.color);q(4,13,3,3,'#243456');q(9,13,3,3,'#243456')
+ q(4,1,8,7,'#ffc58a');q(3,0,10,3,'#4a3338');q(8+p.d*2,4,1.5,2,'#242433');q(4,8,8,5,p.color);let stride=Math.sin(p.x*5)*2
+ q(4+stride,13,3,3,'#243456');q(9-stride,13,3,3,'#243456')
+ q(3,0,10,2,p.color);q(3+p.d*2,2,10,1,p.color);q(5,8,6,1,'#fff7ba')
+ q(2,9+stride,2,3,'#ffca97');q(12,9-stride,2,3,'#ffca97')
+ if(get(Math.round(p.x),p.y)===5){
+ q(0,9,16,7,'#168eddad');q(1,9,14,1,'#c6ffff')
+ q(0,-3,16,2,'#103859');q(0,-3,16*(p.air??60)/60,2,p.air<50?'#ff5146':'#6ffaff')
+ }
  }else if(p.k==='Rabbit'){q(2,9,12,7,'white');q(5,4,2,6,'white');q(10,3,2,7,'white');q(7+p.d*4,10,2,2,'#222')}
  else{q(2,7,12,5,'#244267');q(6,4+t%4,5,5,'#387cb1');q(7+p.d*7,8,3,2,'orange')}
  }
@@ -299,6 +408,17 @@ function frame(){
  let [a,b]=({Worksite:[5,6],Cottage:[5,6],Villa:[7,9],Tower:[5,10],Shop:[5,4],'Whole city':[41,13]})[tool]||[2*r+1,2*r+1]
  let X=ox+(cursor.x-(a-1)/2)*z,Y=oy+(cursor.y-b+1+(paintable()?r:tool==='Whole city'?1:0))*z
  rect(X,Y,a*z,b*z,'#ffffff28');g.strokeRect(X,Y,a*z,b*z)}
+ for(let e of events){
+ let X=ox+(e.x+.5)*z,Y=oy+(e.y+.5)*z
+ if(e.k==='Laser'){rect(X-z*.38,0,z*.76,Y,'#ff236dbb');rect(X-z*.13,0,z*.26,Y,'#fff')}
+ if(e.k==='Wrecking ball'&&e.a){
+ let U=ox+(e.u+.5)*z,V=oy+(e.v+.5)*z
+ g.strokeStyle='#334258';g.lineWidth=z*.16;g.beginPath();g.moveTo(X,Y-6*z);g.lineTo(U,V);g.stroke()
+ let metal=g.createRadialGradient(U-z*.45,V-z*.55,1,U,V,z*1.35)
+ metal.addColorStop(0,'#dfedf9');metal.addColorStop(.45,'#617389');metal.addColorStop(1,'#172134')
+ g.fillStyle=metal;g.beginPath();g.arc(U,V,z*1.35,0,7);g.fill()
+ }}
+ g.restore()
  requestAnimationFrame(frame)
 }
 function layout(){
@@ -310,6 +430,7 @@ function paintable(){return names.includes(tool)||tool==='Hammer'}
 function use(x,y){
  let r=paintable()?radius:0
  for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)stamp(x+i,y+j)
+ safety()
 }
 function stamp(x,y){
  if(tool==='Worksite'){
@@ -319,6 +440,7 @@ function stamp(x,y){
  return
  }
  if(get(x,y)<0)return
+ if(groups.Destroy.slice(1,6).includes(tool)){events.push({x,y,a:0,k:tool,d:x<cx?1:-1});return}
  if(groups.Buildings.includes(tool))build(x,y,tool)
  else if(tool==='Tree')tree(x,y)
  else if(groups.Life.includes(tool))life(x,y,tool)
@@ -356,7 +478,7 @@ for(let group in groups)button('nav',group,()=>{
  $('section').replaceChildren()
  for(let k of groups[group]){
  let el=button('section',k,()=>{
- tool=k;$('#brush').hidden=!paintable();$('footer').textContent=({Worksite:'Place on level ground near a villager to build a cottage.',Seed:'Plant on dirt or grass beside water.',Spring:'Produces water below. Place above a pond.',Lava:'Add water to make stone and steam. Heat sand to make glass.'})[k]||k+' · '+({Buildings:'Tap at the base of the building. Use Zoom out for a city.',Life:'Tap in the air above the ground.',Move:'Drag the world to explore.',Destroy:'Tap a target. Undo restores the previous scene.',Blocks:'Drag to paint. Choose Move to explore.'}[group])
+ tool=k;$('#brush').hidden=!paintable();$('footer').textContent=({Laser:'Tap to cut vertically from the sky.',Tsunami:'Tap at ground level. The wave travels toward the screen center.',Flood:'Tap to pour water from above.',Quake:'Tap to fracture the ground.', 'Wrecking ball':'Tap the lowest point of the swing.',Worksite:'Place on level ground near a villager to build a cottage.',Seed:'Plant on dirt or grass beside water.',Spring:'Produces water below. Place above a pond.',Lava:'Add water to make stone and steam. Heat sand to make glass.'})[k]||k+' · '+({Buildings:'Tap at the base of the building. Use Zoom out for a city.',Life:'Tap in the air above the ground.',Move:'Drag the world to explore.',Destroy:'Tap a target. Undo restores the previous scene.',Blocks:'Drag to paint. Choose Move to explore.'}[group])
  })
  let icon=document.createElement('i')
  if(group==='Blocks')icon.style.cssText='box-shadow:inset 0 -5px #0002,inset 0 3px #fff4;background:'+colors[names.indexOf(k)]

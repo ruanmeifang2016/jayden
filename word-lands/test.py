@@ -105,4 +105,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file
     }""")
     assert not errors,errors
     print('Language, guided hints, draft retention and English lesson coverage passed')
+    p.evaluate('closeLesson()')
+    p.click('#larger')
+    assert p.inner_text('#ratio')=='125%'
+    p.click('#ratio')
+    assert p.inner_text('#ratio')=='100%'
+    p.click('#expand')
+    p.wait_for_function("document.querySelector('canvas').clientHeight >= innerHeight-1")
+    p.click('#tray')
+    assert p.is_visible('nav')
+    p.click('#expand')
+    assert p.is_visible('header')
+    assert not errors,errors
     server.shutdown()

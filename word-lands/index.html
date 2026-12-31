@@ -24,8 +24,9 @@ section button.sel{transform:translateY(-3px)}
 section{padding-inline:10px}section:has([data-tool="Laser"]){flex-wrap:wrap;overflow:visible}section:has([data-tool="Laser"]) button{min-width:0;padding:4px;font-size:11px}
 @media(max-width:600px){.hud{top:49px;left:6px;gap:4px}.hud button,.hud span{font-size:11px;padding:7px}header small{display:none}header button{padding:7px 5px}section{min-height:80px}}
 </style>
-<header><b>📚 英语岛 <small style="font-size:10px">v1.1.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=fit>缩小</button><button id=size>1 cm</button></header>
-<canvas></canvas><button hidden id="alertWater" style="position:absolute;top:145px;align-self:center;background:#b83346;z-index:3"></button>
+<header><b>📚 英语岛 <small style="font-size:10px">v1.2.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=size>1 cm</button></header>
+<canvas></canvas>
+<div id="screenTools"><button id="smaller">−</button><button id="ratio">100%</button><button id="larger">＋</button><button id="tray" hidden></button><button id="expand"></button></div><button hidden id="alertWater" style="position:absolute;top:145px;align-self:center;background:#b83346;z-index:3"></button>
 <div class=hud><button id=guide>实验室</button><span id=goal></span><button id=brush>1×1</button><button id=town></button></div><div id="dock"><button id="mode"></button><button id="mission"></button><button id="scene">🔎 观察</button><button id="report">手册</button></div><nav></nav><section></section><footer></footer>
 <dialog><h2>Match a real ruler</h2>Adjust the line to exactly 3 cm. Each block will be one third of its length at normal zoom.<div id=line></div><input type=range min=15 max=100 step=.1><button id=done>Done</button></dialog>
 <dialog id=lab><button style="float:right" onclick="this.parentNode.close()">Close</button><h2>Field notebook</h2>
@@ -35,14 +36,14 @@ section{padding-inline:10px}section:has([data-tool="Laser"]){flex-wrap:wrap;over
 <p>Choose a starting world. Undo brings your previous world back.</p>
 <button id=valley>Valley</button><button id=volcano>Volcano</button><button id=blank>Flat land</button>
 <hr><button id=save>Save world</button><button id=load>Load world</button><output></output>
-<p>Word Lands v1.1.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
+<p>Word Lands v1.2.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),W=100,H=42,F=25,R=Math.random
 const names='Air Grass Dirt Stone Sand Water Wood Leaves Brick Glass Steel Snow Clay Fire Lava Steam Seed Ice Spring'.split(' ')
 const colors='none 78bd47 a36a48 8997a4 f5ce7c 299deb af6940 48a858 c66049 84d9eb 556682 f3fbff e49465 ff6625 ff542c bde6f3 aadd39 b2f5ff 2765bb'.split(' ').map(x=>'#'+x)
 const groups={Blocks:['Water','Lava','Sand','Seed','Spring','Ice',...names.slice(1,5),...names.slice(6,13)],Buildings:['Worksite','Cottage','Villa','Tower','Shop','Whole city'],Life:['Villager','Rabbit','Bird','Tree'],Destroy:['Hammer','Wrecking ball','Laser','Quake','Flood','Tsunami','Fire','Fire bottle','Nuclear bomb'],Move:['Pan']}
 const icons='🚧 🏠 🏡 🏢 🏪 🏙️ 🧑 🐇 🐦 🌳 🔨 🏗️ ⚡ 🌋 💦 🌊 🔥 🧨 ☢️ ✥'.split(' ')
-let map=Array.from({length:H},(_,y)=>Array.from({length:W},()=>y<F?0:y===F?1:y<F+4?2:3)),folk=[],shots=[],rings=[],historyStack=[],paused=false,tool='Grass',zoom=false,cm=96/2.54,cx=48,cy=F-2,z,ox,oy,w,h,t=0
+let map=Array.from({length:H},(_,y)=>Array.from({length:W},()=>y<F?0:y===F?1:y<F+4?2:3)),folk=[],shots=[],rings=[],historyStack=[],paused=false,tool='Grass',zoom=3,cm=96/2.54,cx=48,cy=F-2,z,ox,oy,w,h,t=0
 try{cm=+localStorage.wordLandsBlockCm||cm}catch{}
 const get=(x,y)=>map[y]?.[x]??-1
 function put(x,y,a){if(get(x,y)>=0)map[y][x]=a}
@@ -423,7 +424,7 @@ function frame(){
 }
 function layout(){
  w=c.clientWidth;h=c.clientHeight;let d=devicePixelRatio;c.width=w*d;c.height=h*d;g.scale(d,d)
- z=cm*(zoom?.42:1)
+ z=cm*scales[zoom]
  ox=Math.round(Math.min(0,Math.max(w-W*z,w/2-cx*z)));oy=Math.round(Math.min(0,Math.max(h-H*z,h/2-cy*z)))
 }
 function paintable(){return names.includes(tool)||tool==='Hammer'}
@@ -480,7 +481,7 @@ for(let group in groups)button('nav',group,()=>{
  $('section').replaceChildren()
  for(let k of groups[group]){
  let el=button('section',k,()=>{
- tool=k;$('#brush').hidden=!paintable();$('footer').textContent=({Laser:'Tap to cut vertically from the sky.',Tsunami:'Tap at ground level. The wave travels toward the screen center.',Flood:'Tap to pour water from above.',Quake:'Tap to fracture the ground.', 'Wrecking ball':'Tap the lowest point of the swing.',Worksite:'Place on level ground near a villager to build a cottage.',Seed:'Plant on dirt or grass beside water.',Spring:'Produces water below. Place above a pond.',Lava:'Add water to make stone and steam. Heat sand to make glass.'})[k]||k+' · '+({Buildings:'Tap at the base of the building. Use Zoom out for a city.',Life:'Tap in the air above the ground.',Move:'Drag the world to explore.',Destroy:'Tap a target. Undo restores the previous scene.',Blocks:'Drag to paint. Choose Move to explore.'}[group])
+ tool=k;$('#brush').hidden=!paintable();$('footer').textContent=({Laser:'Tap to cut vertically from the sky.',Tsunami:'Tap at ground level. The wave travels toward the screen center.',Flood:'Tap to pour water from above.',Quake:'Tap to fracture the ground.', 'Wrecking ball':'Tap the lowest point of the swing.',Worksite:'Place on level ground near a villager to build a cottage.',Seed:'Plant on dirt or grass beside water.',Spring:'Produces water below. Place above a pond.',Lava:'Add water to make stone and steam. Heat sand to make glass.'})[k]||k+' · '+({Buildings:'Tap at the base of the building. Tap − to see a whole city.',Life:'Tap in the air above the ground.',Move:'Drag the world to explore.',Destroy:'Tap a target. Undo restores the previous scene.',Blocks:'Drag to paint. Choose Move to explore.'}[group])
  })
  let icon=document.createElement('i')
  if(group==='Blocks')icon.style.cssText='box-shadow:inset 0 -5px #0002,inset 0 3px #fff4;background:'+colors[names.indexOf(k)]
@@ -492,12 +493,93 @@ for(let group in groups)button('nav',group,()=>{
 $('nav button').click()
 $('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'继续':'暂停'}
 $('#undo').onclick=()=>{if(historyStack.length)restore(historyStack.pop())}
-$('#fit').onclick=e=>{zoom=!zoom;e.target.textContent=zoom?'还原':'缩小';layout()}
+const scales=[.42,.6,.8,1,1.25,1.5,2,2.5,3]
+function scaleView(n){
+ zoom=Math.max(0,Math.min(scales.length-1,n))
+ $('#ratio').textContent=Math.round(scales[zoom]*100)+'%'
+ $('#smaller').disabled=zoom===0
+ $('#larger').disabled=zoom===scales.length-1
+ layout()
+}
+$('#larger').onclick=()=>scaleView(zoom+1)
+$('#smaller').onclick=()=>scaleView(zoom-1)
+$('#ratio').onclick=()=>scaleView(3)
+const body=document.body
+function screenLabels(){
+ const wide=body.classList.contains('wide'),zh=document.documentElement.lang==='zh-CN'
+ $('#expand').textContent=wide?(zh?'退出':'Exit'):(zh?'⛶ 全屏':'⛶ Full screen')
+ $('#tray').hidden=!wide
+ $('#tray').textContent=body.classList.contains('compact')?(zh?'工具':'Tools'):(zh?'收起':'Hide')
+ for(let [id,en,cn] of [['larger','Zoom in','放大'],['smaller','Zoom out','缩小'],['ratio','Reset zoom','还原比例']])$('#'+id).setAttribute('aria-label',zh?cn:en)
+}
+function wideMode(on){
+ body.classList.toggle('wide',on)
+ body.classList.toggle('compact',on)
+ screenLabels()
+}
+$('#tray').onclick=()=>{body.classList.toggle('compact');screenLabels()}
+$('#expand').onclick=async()=>{
+ const enter=!body.classList.contains('wide')
+ wideMode(enter)
+ try{
+ if(enter)await document.documentElement.requestFullscreen?.()
+ else if(document.fullscreenElement)await document.exitFullscreen()
+ }catch{/* Compact mode works without browser fullscreen. */}
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)wideMode(false)})
+document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]'))return
+ if(e.key==='Escape')wideMode(false)
+})
+new MutationObserver(screenLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})
+screenLabels()
 $('#size').onclick=()=>{$('dialog').showModal();$('input').value=cm;$('#line').style.width=3*cm+'px'}
 $('input').oninput=e=>$('#line').style.width=3*e.target.value+'px'
-$('#done').onclick=()=>{cm=+$('input').value;try{localStorage.wordLandsBlockCm=cm}catch{}zoom=false;$('#fit').textContent='缩小';$('dialog').close();layout()}
+$('#done').onclick=()=>{cm=+$('input').value;try{localStorage.wordLandsBlockCm=cm}catch{}scaleView(3);$('dialog').close();layout()}
 new ResizeObserver(layout).observe(c);layout();setInterval(()=>{if(!paused&&!document.querySelector('dialog[open]')&&!document.hidden)tick()},90);window.addEventListener("load",frame)
 </script>
-<link rel="stylesheet" href="island.css?v1.1.0">
+<link rel="stylesheet" href="island.css?v1.2.0">
 <dialog id="lesson"></dialog>
-<script src="course.js?v1.1.0"></script><script src="island.js?v1.1.0"></script><script src="english.js?v1.1.0"></script><script src="language.js?v1.1.0"></script></html>
+<script src="course.js?v1.2.0"></script><script src="island.js?v1.2.0"></script><script src="english.js?v1.2.0"></script><script src="language.js?v1.2.0"></script>
+<script>
+(()=>{
+ const current=document.querySelector('header small').textContent.slice(1)
+ let latest='',checking=false
+ const update=document.createElement('button')
+ update.style.cssText='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);background:#ffda72;color:#152335;z-index:20'
+ function show(){
+  if(!latest)return
+  update.textContent=(document.documentElement.lang==='zh-CN'?'更新至 ':'Update to ')+latest
+  if(document.querySelector('dialog[open]'))update.remove()
+  else if(!update.isConnected)document.body.append(update)
+ }
+ update.onclick=()=>{
+  const zh=document.documentElement.lang==='zh-CN'
+  if(!confirm(zh?'保存世界并更新？当前页面将重新加载。':'Save your world and reload the game?'))return
+  autoSave()
+  if(!storageOK){alert(zh?'存档失败，已取消更新。':'Save failed. Update cancelled.');return}
+  const url=new URL(location.href)
+  url.searchParams.set('v',latest)
+  url.searchParams.set('refresh',Date.now())
+  location.replace(url)
+ }
+ async function check(){
+  if(document.hidden||checking||location.protocol==='file:')return
+  checking=true
+  try{
+   const response=await fetch('index.html?check='+Date.now(),{cache:'no-store'})
+   if(!response.ok)return
+   const version=(await response.text()).match(/<header>[^\n]*?<small[^>]*>v(\d+\.\d+\.\d+)<\/small>/)?.[1]
+   if(!version)return
+   const parts=current.split('.').map(Number)
+   const diff=version.split('.').map((v,i)=>Number(v)-parts[i]).find(n=>n!==0)
+   if(diff>0){latest=version;show()}
+  }catch{/* Keep the current session running offline. */}
+  finally{checking=false}
+ }
+ addEventListener('pageshow',check)
+ document.addEventListener('visibilitychange',check)
+ setInterval(check,60000)
+ new MutationObserver(show).observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['open','lang']})
+})()
+</script></html>

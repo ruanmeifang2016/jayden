@@ -28,7 +28,7 @@ b{display:inline-block;background:#ffda67;color:#172742;padding:12px 24px;border
 <article><small>英语 · 沙盒　/　Year 1–6 · 36 课</small>
 <h2>方块小世界 · 英语岛</h2>
 <p>全英文冒险，随时切换中文讲解。听例句、练语法，建造自己的小岛。</p>
-<p>Word Lands v1.1.0　·　独立存档</p>
+<p>Word Lands v1.2.0　·　独立存档</p>
 <b>登上英语岛 →</b></article>
 </a>
 <a href="grammar-bay/">
@@ -78,6 +78,48 @@ b{display:inline-block;background:#ffda67;color:#172742;padding:12px 24px;border
 </section>
 </main>
 <script>
+// Use each card's release number before the saved-progress label changes.
+function releaseLinks(section){
+ const links=[]
+ for(const card of section.querySelectorAll('a')){
+  const v=card.textContent.match(/\bv?(\d+\.\d+(?:\.\d+)?)\b/)?.[1]
+  if(v)for(const [el,key] of [[card,'href'],[card.querySelector('img'),'src']]){
+   if(!el)continue
+   const path=el.getAttribute(key).split('?')[0]
+   el.setAttribute(key,path+'?v='+v)
+  }
+  links.push(card.getAttribute('href'))
+ }
+ return links.join('|')
+}
+const catalogue=releaseLinks(document.querySelector('section'))
+let checking=false
+async function checkCentre(){
+ if(document.hidden||checking||location.protocol==='file:')return
+ checking=true
+ try{
+  const url=new URL('index.html',location.href)
+  url.searchParams.set('check',Date.now())
+  const response=await fetch(url,{cache:'no-store'})
+  if(!response.ok)return
+  const source=await response.text()
+  const html=source.match(/<section>([\s\S]*?)<\/section>/)?.[1]
+  if(!html)return
+  const template=document.createElement('template')
+  template.innerHTML=html
+  const next=releaseLinks(template.content)
+  if(!next||next===catalogue)return
+  // Do not spin if a proxy alternates between two deployments.
+  const last=Number(sessionStorage.getItem('jayden-centre-refresh'))
+  if(Date.now()-last<30000)return
+  sessionStorage.setItem('jayden-centre-refresh',Date.now())
+  location.replace(url.href)
+ }catch{/* Offline play still works with the loaded catalogue. */}
+ finally{checking=false}
+}
+addEventListener('pageshow',checkCentre)
+document.addEventListener('visibilitychange',checkCentre)
+setInterval(checkCentre,60000)
 function refresh(){
  try {
  const save=JSON.parse(localStorage.getItem('castle58-v1'))

@@ -1,0 +1,11 @@
+{
+  "name": "Word Lands",
+  "short_name": "Word Lands",
+  "id": "./",
+  "start_url": "./?launch=home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#152335",
+  "theme_color": "#152335",
+  "icons": [{"src":"cover.png","type":"image/png","sizes":"any"}]
+}

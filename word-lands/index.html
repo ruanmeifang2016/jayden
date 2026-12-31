@@ -1,4 +1,11 @@
-<!doctype html><html lang=en-GB><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Word Lands</title>
+<!doctype html><html lang=en-GB><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Word Lands">
+<link rel="apple-touch-icon" href="cover.png">
+<title>Word Lands</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#152335;color:white;font:14px system-ui;height:100dvh;display:flex;flex-direction:column;user-select:none}
 header,nav,section,footer{display:flex;align-items:center;gap:6px;padding:8px;overflow:auto;scrollbar-width:thin}
@@ -24,7 +31,7 @@ section button.sel{transform:translateY(-3px)}
 section{padding-inline:10px}section:has([data-tool="Laser"]){flex-wrap:wrap;overflow:visible}section:has([data-tool="Laser"]) button{min-width:0;padding:4px;font-size:11px}
 @media(max-width:600px){.hud{top:49px;left:6px;gap:4px}.hud button,.hud span{font-size:11px;padding:7px}header small{display:none}header button{padding:7px 5px}section{min-height:80px}}
 </style>
-<header><b>📚 英语岛 <small style="font-size:10px">v1.2.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=size>1 cm</button></header>
+<header><b>📚 英语岛 <small style="font-size:10px">v1.3.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=size>1 cm</button></header>
 <canvas></canvas>
 <div id="screenTools"><button id="smaller">−</button><button id="ratio">100%</button><button id="larger">＋</button><button id="tray" hidden></button><button id="expand"></button></div><button hidden id="alertWater" style="position:absolute;top:145px;align-self:center;background:#b83346;z-index:3"></button>
 <div class=hud><button id=guide>实验室</button><span id=goal></span><button id=brush>1×1</button><button id=town></button></div><div id="dock"><button id="mode"></button><button id="mission"></button><button id="scene">🔎 观察</button><button id="report">手册</button></div><nav></nav><section></section><footer></footer>
@@ -36,7 +43,7 @@ section{padding-inline:10px}section:has([data-tool="Laser"]){flex-wrap:wrap;over
 <p>Choose a starting world. Undo brings your previous world back.</p>
 <button id=valley>Valley</button><button id=volcano>Volcano</button><button id=blank>Flat land</button>
 <hr><button id=save>Save world</button><button id=load>Load world</button><output></output>
-<p>Word Lands v1.2.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
+<p>Word Lands v1.3.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),W=100,H=42,F=25,R=Math.random
 const names='Air Grass Dirt Stone Sand Water Wood Leaves Brick Glass Steel Snow Clay Fire Lava Steam Seed Ice Spring'.split(' ')
@@ -518,15 +525,26 @@ function wideMode(on){
  screenLabels()
 }
 $('#tray').onclick=()=>{body.classList.toggle('compact');screenLabels()}
+const root=document.documentElement
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches
+function nativeScreen(){return document.fullscreenElement||document.webkitFullscreenElement}
 $('#expand').onclick=async()=>{
  const enter=!body.classList.contains('wide')
  wideMode(enter)
  try{
- if(enter)await document.documentElement.requestFullscreen?.()
- else if(document.fullscreenElement)await document.exitFullscreen()
- }catch{/* Compact mode works without browser fullscreen. */}
+ if(enter&&!standalone){
+  const request=root.requestFullscreen||root.webkitRequestFullscreen
+  if(request)await request.call(root)
+ }else if(!enter&&nativeScreen()){
+  const exit=document.exitFullscreen||document.webkitExitFullscreen
+  if(exit)await exit.call(document)
+ }
+ }catch{/* Keep compact layout in embedded browsers. */}
 }
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)wideMode(false)})
+for(const event of ['fullscreenchange','webkitfullscreenchange']){
+ document.addEventListener(event,()=>{if(!nativeScreen())wideMode(false)})
+}
+if(standalone)wideMode(true)
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]'))return
  if(e.key==='Escape')wideMode(false)
@@ -538,9 +556,9 @@ $('input').oninput=e=>$('#line').style.width=3*e.target.value+'px'
 $('#done').onclick=()=>{cm=+$('input').value;try{localStorage.wordLandsBlockCm=cm}catch{}scaleView(3);$('dialog').close();layout()}
 new ResizeObserver(layout).observe(c);layout();setInterval(()=>{if(!paused&&!document.querySelector('dialog[open]')&&!document.hidden)tick()},90);window.addEventListener("load",frame)
 </script>
-<link rel="stylesheet" href="island.css?v1.2.0">
+<link rel="stylesheet" href="island.css?v1.3.0">
 <dialog id="lesson"></dialog>
-<script src="course.js?v1.2.0"></script><script src="island.js?v1.2.0"></script><script src="english.js?v1.2.0"></script><script src="language.js?v1.2.0"></script>
+<script src="course.js?v1.3.0"></script><script src="island.js?v1.3.0"></script><script src="english.js?v1.3.0"></script><script src="language.js?v1.3.0"></script>
 <script>
 (()=>{
  const current=document.querySelector('header small').textContent.slice(1)

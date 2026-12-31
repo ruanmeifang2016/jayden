@@ -117,4 +117,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file
     p.click('#expand')
     assert p.is_visible('header')
     assert not errors,errors
+    p.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
+    p.reload()
+    for width,height in [(1024,768),(768,1024),(1366,1024),(1024,1366)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        p.wait_for_function("document.querySelector('canvas').clientWidth===innerWidth && document.querySelector('canvas').clientHeight===innerHeight")
+        assert p.is_visible('#tray')
+    p.click('#tray')
+    assert p.is_visible('nav')
+    print('Standalone layout passed')
     server.shutdown()

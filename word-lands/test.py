@@ -15,6 +15,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file
     p.goto(f'http://127.0.0.1:{server.server_port}/word-lands/')
     assert not errors,errors
     assert p.evaluate("""()=>course.length===36&&coaching.length===36&&course.every(l=>l.length===7&&l.slice(2).every(q=>new Set(parse(q).opts).size===3))""")
+    assert p.locator('html').get_attribute('lang')=='en-GB'
+    p.click('#lesson .language')
+    assert '选择玩法' in p.inner_text('#lesson')
+    p.reload()
+    assert p.locator('html').get_attribute('lang')=='zh-CN'
+    p.click('header .language')
+    p.click('#mode')
     p.locator('.option').nth(1).click()
     p.locator('.option').first.click()
     p.locator('.option').first.click()
@@ -22,6 +29,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file
     t=p.evaluate('t')
     p.wait_for_timeout(300)
     assert p.evaluate('t')==t
+    p.evaluate("""()=>{
+    const wrong=parse(course[0][3]).opts[1]
+    ;[...panel.querySelectorAll('.choice')].find(el=>el.textContent===wrong).click()
+    }""")
+    p.click('#lesson .worked')
+    order=p.locator('.choice').all_text_contents()
+    p.click('#lesson .language')
+    assert '再试试' in p.inner_text('#lesson')
+    assert p.locator('.choice').all_text_contents()==order
+    p.click('#lesson .language')
+    assert 'Try again' in p.inner_text('#lesson')
+    assert p.locator('.choice:disabled').count()==1
     p.evaluate("""()=>{
     localStorage.littleLandsWorld='untouched'
     function answer(q,miss=false){
@@ -48,6 +67,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file
     write(0)
     }""")
     p.fill('textarea','My island.')
+    p.click('#lesson .language')
+    assert p.input_value('textarea')=='My island.'
+    p.click('#lesson .language')
     p.reload()
     assert p.evaluate("book.done.length===36&&book.writing[0]==='My island.'&&localStorage.littleLandsWorld==='untouched'")
     assert not errors,errors
@@ -67,4 +89,20 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file
     }''')
     assert not errors,errors
     print('36 commands, rescue, review passed')
+    p.evaluate("""()=>{
+      function verify(){
+        localise(panel)
+        for(let node of panel.querySelectorAll('*'))if(!node.matches('.language')&&/[一-龥]|undefined/.test(node.textContent))throw Error(node.textContent)
+      }
+      for(let view of [home,report,review,sources,mapMenu,observe]){view();verify()}
+      for(let i=0;i<36;i++){
+        intro(i);verify()
+        if(i<6){year(i);verify();write(i);verify()}
+        for(let q of course[i].slice(2)){
+          ask(q,course[i][1],'检测',()=>{},()=>{});verify()
+        }
+      }
+    }""")
+    assert not errors,errors
+    print('Language, guided hints, draft retention and English lesson coverage passed')
     server.shutdown()

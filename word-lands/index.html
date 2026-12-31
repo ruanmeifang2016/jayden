@@ -1,4 +1,4 @@
-<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Word Lands</title>
+<!doctype html><html lang=en-GB><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Word Lands</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#152335;color:white;font:14px system-ui;height:100dvh;display:flex;flex-direction:column;user-select:none}
 header,nav,section,footer{display:flex;align-items:center;gap:6px;padding:8px;overflow:auto;scrollbar-width:thin}
@@ -21,10 +21,10 @@ dialog{border:none;border-radius:14px;width:min(94vw,410px);color:#192838}dialog
 #lab a{color:#135885}
 nav button.sel{background:#79e3c4}
 section button.sel{transform:translateY(-3px)}
-section{padding-inline:10px}section:has([aria-label="Laser"]){flex-wrap:wrap;overflow:visible}section:has([aria-label="Laser"]) button{min-width:0;padding:4px;font-size:11px}
+section{padding-inline:10px}section:has([data-tool="Laser"]){flex-wrap:wrap;overflow:visible}section:has([data-tool="Laser"]) button{min-width:0;padding:4px;font-size:11px}
 @media(max-width:600px){.hud{top:49px;left:6px;gap:4px}.hud button,.hud span{font-size:11px;padding:7px}header small{display:none}header button{padding:7px 5px}section{min-height:80px}}
 </style>
-<header><b>📚 英语岛 <small style="font-size:10px">v1.0.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=fit>缩小</button><button id=size>1 cm</button></header>
+<header><b>📚 英语岛 <small style="font-size:10px">v1.1.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=fit>缩小</button><button id=size>1 cm</button></header>
 <canvas></canvas><button hidden id="alertWater" style="position:absolute;top:145px;align-self:center;background:#b83346;z-index:3"></button>
 <div class=hud><button id=guide>实验室</button><span id=goal></span><button id=brush>1×1</button><button id=town></button></div><div id="dock"><button id="mode"></button><button id="mission"></button><button id="scene">🔎 观察</button><button id="report">手册</button></div><nav></nav><section></section><footer></footer>
 <dialog><h2>Match a real ruler</h2>Adjust the line to exactly 3 cm. Each block will be one third of its length at normal zoom.<div id=line></div><input type=range min=15 max=100 step=.1><button id=done>Done</button></dialog>
@@ -35,7 +35,7 @@ section{padding-inline:10px}section:has([aria-label="Laser"]){flex-wrap:wrap;ove
 <p>Choose a starting world. Undo brings your previous world back.</p>
 <button id=valley>Valley</button><button id=volcano>Volcano</button><button id=blank>Flat land</button>
 <hr><button id=save>Save world</button><button id=load>Load world</button><output></output>
-<p>Word Lands v1.0.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
+<p>Word Lands v1.1.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),W=100,H=42,F=25,R=Math.random
 const names='Air Grass Dirt Stone Sand Water Wood Leaves Brick Glass Steel Snow Clay Fire Lava Steam Seed Ice Spring'.split(' ')
@@ -498,6 +498,6 @@ $('input').oninput=e=>$('#line').style.width=3*e.target.value+'px'
 $('#done').onclick=()=>{cm=+$('input').value;try{localStorage.wordLandsBlockCm=cm}catch{}zoom=false;$('#fit').textContent='缩小';$('dialog').close();layout()}
 new ResizeObserver(layout).observe(c);layout();setInterval(()=>{if(!paused&&!document.querySelector('dialog[open]')&&!document.hidden)tick()},90);window.addEventListener("load",frame)
 </script>
-<link rel="stylesheet" href="island.css">
+<link rel="stylesheet" href="island.css?v1.1.0">
 <dialog id="lesson"></dialog>
-<script src="course.js"></script><script src="island.js"></script></html>
+<script src="course.js?v1.1.0"></script><script src="island.js?v1.1.0"></script><script src="english.js?v1.1.0"></script><script src="language.js?v1.1.0"></script></html>

@@ -26,3 +26,16 @@
 #lesson .note{white-space:pre-line}
 #lesson .choice{white-space:normal;max-width:100%}
 #lesson .close{font-size:20px;padding:3px 11px}
+.language,#lesson .language{margin:0 0 0 5px;float:right;border:1px solid #71d9ba;color:#0c4840;background:#adf3da;padding:8px 10px;border-radius:10px}
+#lesson .close{margin-left:6px}
+#lesson h2{clear:both;padding-top:7px}
+#lesson button{white-space:normal;overflow-wrap:anywhere}
+#lesson{overflow-wrap:anywhere}
+#lesson small{display:block;padding:7px 0}
+#lesson .option{padding:13px;line-height:1.5}
+#lesson .option:hover,#lesson .option:focus-visible{background:#cef2e3}
+#lesson .note{line-height:1.55}
+#lesson .choice:disabled:not(.wrong){opacity:1;background:#177558}
+#dock button{white-space:normal}
+header b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:540px){header button,header .language{margin:0;font-size:11px;padding:8px 5px}header b{font-size:13px}#dock button{font-size:11px;padding:8px 4px}#lesson .language{padding:7px 10px}}

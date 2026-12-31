@@ -26,6 +26,7 @@ function view(tag,title,study=false){
  window.speechSynthesis?.cancel()
  panel.replaceChildren();panel.dataset.study=study?'yes':'no'
  buttonHere('×',closeLesson,'close').setAttribute('aria-label','关闭')
+ panel.append(languageButton());panel.querySelector('.close').setAttribute('aria-label',chinese?'关闭':'Close')
  line(tag,'small');line(title,'h2')
  if(!panel.open)panel.showModal()
  panel.scrollTop=0
@@ -36,10 +37,10 @@ function line(text,tag='p',cls=''){
 function buttonHere(label,fn,cls=''){let b=line(label,'button',cls);b.onclick=fn;return b}
 function voice(text){
  if(!window.speechSynthesis)return
- buttonHere('🔊 朗读',()=>{
+ for(let [label,rate] of [['🔊 朗读',.94],['🐢 慢读',.65]])buttonHere(label,()=>{
  speechSynthesis.cancel()
  let u=new SpeechSynthesisUtterance(text.replace(/^.*[。→] */,'').replace(/[一-龥]+[。？！]?/g,''))
- u.lang='en-GB';u.rate=.84
+ u.lang='en-GB';u.rate=rate
  u.onerror=()=>{if(panel.open)line('设备未能朗读，请检查英语语音包。','small')}
  speechSynthesis.speak(u)
  })
@@ -55,7 +56,7 @@ function drawFlags(){
  }
 }
 function home(){
- view('WORD LANDS   /   v1.0.0','选择玩法')
+ view('WORD LANDS   /   '+$('header small').textContent,'选择玩法')
  ;['自由创造 · 所有工具随时可用','英语冒险 · 自选任务，答对让世界改变','语法挑战 · 每次画图消耗 1 点，完成一题获得 3 点'].forEach((m,i)=>buttonHere((book.mode===i?'✓ ':'')+m,()=>{book.mode=i;sync();if(i===0)closeLesson();else if(i===1)mapMenu();else challenge()},'option'))
  buttonHere('课程依据',sources)
  let link=line('返回原版','a');link.href='../little-lands/'
@@ -112,7 +113,7 @@ function record(id,ok){
  }
  sync()
 }
-function ask(q,hint,tag,onFirst,next){
+function ask(q,hint,tag,onFirst,next,idx){
  let {prompt,text,opts}=parse(q),first=true,correct=false
  view(tag,prompt,true)
  let choices=shuffle(opts).map(opt=>buttonHere(opt,()=>{
@@ -121,7 +122,15 @@ function ask(q,hint,tag,onFirst,next){
  if(first){onFirst(ok);first=false}
  if(!ok){
  let b=choices.find(b=>b.textContent===opt);b.classList.add('wrong');b.disabled=true
- feedback.textContent='再试试。'+hint;return
+ feedback.textContent='再试试。'+hint
+ if(idx!==undefined&&!panel.querySelector('.worked')){
+   let help=buttonHere('看相似例句',()=>{
+     help.disabled=true
+     let sample=parse(course[idx][2]).text
+     line(sample,'h3');voice(sample);line(coaching[idx][0],'p','note')
+   },'worked')
+ }
+ return
  }
  correct=true;choices.forEach(b=>b.disabled=true)
  feedback.textContent='✓ '+text+'　'+hint
@@ -152,7 +161,7 @@ function run(ids,kind,n){
  let id=ids[i],idx=Math.floor(id/10),lesson=course[idx],guided=kind==='lesson'&&!i
  ask(lesson[id%10],lesson[1],(guided?'引导练习':kind==='lesson'?'检测 '+i+'/2':'第 '+(i+1)+'/'+ids.length+' 题')+' · '+lesson[0],ok=>{
  if(!guided){record(id,ok);if(ok)score++}
- },()=>{i++;advance()})
+ },()=>{i++;advance()},idx)
  if(guided)line(lesson[1],'small')
  }
  advance()
@@ -163,7 +172,7 @@ function review(){
  view('间隔复习','错题本 · '+ids.length+' 题')
  line('错题在 10 分钟后复习。按期首次答对后，再隔 1 天、7 天复习。提前练习不改变到期时间。')
  if(ids.length)buttonHere('复习前 6 题',()=>run(ids.slice(0,6),'review',book.current),'primary')
- ids.forEach(id=>buttonHere(course[Math.floor(id/10)][0]+'　'+(book.mistakes[id].due<=Date.now()?'已到期':new Date(book.mistakes[id].due).toLocaleString('zh-CN')),()=>run([id],'review',Math.floor(id/10)),'option'))
+ ids.forEach(id=>buttonHere(course[Math.floor(id/10)][0]+'　'+(book.mistakes[id].due<=Date.now()?'已到期':new Date(book.mistakes[id].due).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})),()=>run([id],'review',Math.floor(id/10)),'option'))
  buttonHere('回到课程',mapMenu)
 }
 function challenge(){
@@ -245,7 +254,3 @@ function savePeople(risk,save){
 }
 $('#mode').onclick=home;$('#mission').onclick=mission;$('#scene').onclick=observe;$('#report').onclick=report
 panel.oncancel=()=>window.speechSynthesis?.cancel()
-const firstVisit=!localStorageSafe()
-sync()
-if(firstVisit){town.auto=false;census();home()}
-function localStorageSafe(){try{return !!localStorage.getItem(key)}catch{return false}}

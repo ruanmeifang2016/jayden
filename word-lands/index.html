@@ -4,7 +4,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Word Lands">
-<link rel="apple-touch-icon" href="cover.png">
+<link rel="icon" href="cover.png"><link rel="apple-touch-icon" href="cover.png">
 <title>Word Lands</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#152335;color:white;font:14px system-ui;height:100dvh;display:flex;flex-direction:column;user-select:none}
@@ -31,9 +31,9 @@ section button.sel{transform:translateY(-3px)}
 section{padding-inline:10px}section:has([data-tool="Laser"]){flex-wrap:wrap;overflow:visible}section:has([data-tool="Laser"]) button{min-width:0;padding:4px;font-size:11px}
 @media(max-width:600px){.hud{top:49px;left:6px;gap:4px}.hud button,.hud span{font-size:11px;padding:7px}header small{display:none}header button{padding:7px 5px}section{min-height:80px}}
 </style>
-<header><b>📚 英语岛 <small style="font-size:10px">v1.3.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=size>1 cm</button></header>
+<header><b>📚 英语岛 <small style="font-size:10px">v2.0.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=size>1 cm</button></header>
 <canvas></canvas>
-<div id="screenTools"><button id="smaller">−</button><button id="ratio">100%</button><button id="larger">＋</button><button id="tray" hidden></button><button id="expand"></button></div><button hidden id="alertWater" style="position:absolute;top:145px;align-self:center;background:#b83346;z-index:3"></button>
+<div id="screenTools"><button id="dimension">3D</button><button id="smaller">−</button><button id="ratio">100%</button><button id="larger">＋</button><button id="tray" hidden></button><button id="expand"></button></div><button hidden id="alertWater" style="position:absolute;top:145px;align-self:center;background:#b83346;z-index:3"></button>
 <div class=hud><button id=guide>实验室</button><span id=goal></span><button id=brush>1×1</button><button id=town></button></div><div id="dock"><button id="mode"></button><button id="mission"></button><button id="scene">🔎 观察</button><button id="report">手册</button></div><nav></nav><section></section><footer></footer>
 <dialog><h2>Match a real ruler</h2>Adjust the line to exactly 3 cm. Each block will be one third of its length at normal zoom.<div id=line></div><input type=range min=15 max=100 step=.1><button id=done>Done</button></dialog>
 <dialog id=lab><button style="float:right" onclick="this.parentNode.close()">Close</button><h2>Field notebook</h2>
@@ -43,14 +43,14 @@ section{padding-inline:10px}section:has([data-tool="Laser"]){flex-wrap:wrap;over
 <p>Choose a starting world. Undo brings your previous world back.</p>
 <button id=valley>Valley</button><button id=volcano>Volcano</button><button id=blank>Flat land</button>
 <hr><button id=save>Save world</button><button id=load>Load world</button><output></output>
-<p>Word Lands v1.3.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
+<p>Word Lands v2.0.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),W=100,H=42,F=25,R=Math.random
 const names='Air Grass Dirt Stone Sand Water Wood Leaves Brick Glass Steel Snow Clay Fire Lava Steam Seed Ice Spring'.split(' ')
 const colors='none 78bd47 a36a48 8997a4 f5ce7c 299deb af6940 48a858 c66049 84d9eb 556682 f3fbff e49465 ff6625 ff542c bde6f3 aadd39 b2f5ff 2765bb'.split(' ').map(x=>'#'+x)
 const groups={Blocks:['Water','Lava','Sand','Seed','Spring','Ice',...names.slice(1,5),...names.slice(6,13)],Buildings:['Worksite','Cottage','Villa','Tower','Shop','Whole city'],Life:['Villager','Rabbit','Bird','Tree'],Destroy:['Hammer','Wrecking ball','Laser','Quake','Flood','Tsunami','Fire','Fire bottle','Nuclear bomb'],Move:['Pan']}
 const icons='🚧 🏠 🏡 🏢 🏪 🏙️ 🧑 🐇 🐦 🌳 🔨 🏗️ ⚡ 🌋 💦 🌊 🔥 🧨 ☢️ ✥'.split(' ')
-let map=Array.from({length:H},(_,y)=>Array.from({length:W},()=>y<F?0:y===F?1:y<F+4?2:3)),folk=[],shots=[],rings=[],historyStack=[],paused=false,tool='Grass',zoom=3,cm=96/2.54,cx=48,cy=F-2,z,ox,oy,w,h,t=0
+let map=Array.from({length:H},(_,y)=>Array.from({length:W},()=>y<F?0:y===F?1:y<F+4?2:3)),folk=[],shots=[],rings=[],historyStack=[],paused=false,tool='Grass',zoom=3,cm=96/2.54,cx=49,cy=F-3.5,z,ox,oy,w,h,t=0
 try{cm=+localStorage.wordLandsBlockCm||cm}catch{}
 const get=(x,y)=>map[y]?.[x]??-1
 function put(x,y,a){if(get(x,y)>=0)map[y][x]=a}
@@ -209,8 +209,9 @@ function disaster(e){
  if(fx.length<300)spark(front,y-8,'#dcffff')
  return a<32&&front>=0&&front<W
 }
-function snapshot(){return structuredClone([map,folk,shots,rings,jobs,wins,town,events,cx,cy])}
-function restore(data){[map,folk,shots,rings,jobs,wins,town=settlement(),events=[],cx=48,cy=23]=data;layout();safety();census();fx=[];progress()}
+let depthBlocks={},space=null
+function snapshot(){return structuredClone([map,folk,shots,rings,jobs,wins,town,events,cx,cy,depthBlocks])}
+function restore(data){[map,folk,shots,rings,jobs,wins,town=settlement(),events=[],cx=48,cy=23,depthBlocks={}]=data;layout();safety();census();fx=[];progress()}
 function checkpoint(){historyStack.push(snapshot());if(historyStack.length>35)historyStack.shift()}
 const starter=snapshot()
 function reset(which){
@@ -366,6 +367,10 @@ function tile(x,y,v){
  if(v===9){g.strokeStyle='#344660';g.lineWidth=z*.09;g.strokeRect(X,Y,z,z);q(3,3,3,8,'#efffff');q(0,7,16,1,'#465978')}
 }
 function frame(){
+ if(space?.active){
+  try{space.render();requestAnimationFrame(frame);return}
+  catch(error){console.warn(error);space.toggle(false)}
+ }
  g.save()
  if(events.some(e=>e.k==='Quake'))g.translate(Math.sin(t*12)*5,Math.cos(t*7)*4)
 
@@ -430,6 +435,7 @@ function frame(){
  requestAnimationFrame(frame)
 }
 function layout(){
+ space?.invalidate()
  w=c.clientWidth;h=c.clientHeight;let d=devicePixelRatio;c.width=w*d;c.height=h*d;g.scale(d,d)
  z=cm*scales[zoom]
  ox=Math.round(Math.min(0,Math.max(w-W*z,w/2-cx*z)));oy=Math.round(Math.min(0,Math.max(h-H*z,h/2-cy*z)))
@@ -463,6 +469,7 @@ function stamp(x,y){
 let cursor,drag
 function pos(e){return {x:Math.floor((e.offsetX-ox)/z),y:Math.floor((e.offsetY-oy)/z)}}
 c.onpointerdown=e=>{
+ if(space?.active)return space.down(e)
  c.setPointerCapture(e.pointerId);cursor=pos(e);drag={...cursor,u:e.clientX,v:e.clientY,left:ox,top:oy}
  if(tool==='Pan')return
  if(book.mode===2&&!book.energy){drag=null;mission();return}
@@ -471,6 +478,7 @@ c.onpointerdown=e=>{
  use(cursor.x,cursor.y)
 }
 c.onpointermove=e=>{
+ if(space?.active)return space.move(e)
  cursor=pos(e);if(!drag)return
  if(tool==='Pan'){cx=Math.max(0,Math.min(W,(w/2-drag.left-e.clientX+drag.u)/z));cy=Math.max(0,Math.min(H,(h/2-drag.top-e.clientY+drag.v)/z));layout();return}
  if(names.includes(tool)||tool==='Hammer'){
@@ -488,12 +496,12 @@ for(let group in groups)button('nav',group,()=>{
  $('section').replaceChildren()
  for(let k of groups[group]){
  let el=button('section',k,()=>{
- tool=k;$('#brush').hidden=!paintable();$('footer').textContent=({Laser:'Tap to cut vertically from the sky.',Tsunami:'Tap at ground level. The wave travels toward the screen center.',Flood:'Tap to pour water from above.',Quake:'Tap to fracture the ground.', 'Wrecking ball':'Tap the lowest point of the swing.',Worksite:'Place on level ground near a villager to build a cottage.',Seed:'Plant on dirt or grass beside water.',Spring:'Produces water below. Place above a pond.',Lava:'Add water to make stone and steam. Heat sand to make glass.'})[k]||k+' · '+({Buildings:'Tap at the base of the building. Tap − to see a whole city.',Life:'Tap in the air above the ground.',Move:'Drag the world to explore.',Destroy:'Tap a target. Undo restores the previous scene.',Blocks:'Drag to paint. Choose Move to explore.'}[group])
+ tool=k;$('#brush').hidden=!paintable();$('footer').textContent=({Laser:'Tap to cut vertically from the sky.',Tsunami:'Tap at ground level. The wave travels toward the screen center.',Flood:'Tap to pour water from above.',Quake:'Tap to fracture the ground.', 'Wrecking ball':'Tap the lowest point of the swing.',Worksite:'Place on level ground near a villager to build a cottage.',Seed:'Plant on dirt or grass beside water.',Spring:'Produces water below. Place above a pond.',Lava:'Add water to make stone and steam. Heat sand to make glass.'})[k]||k+' · '+({Buildings:'Tap at the base of the building. Tap − to see a whole city.',Life:'Tap in the air above the ground.',Move:'Drag the world to explore.',Destroy:'Tap a target. Undo restores the previous scene.',Blocks:'Tap to build. Drag to orbit in 3D.'}[group])
  })
  let icon=document.createElement('i')
  if(group==='Blocks')icon.style.cssText='box-shadow:inset 0 -5px #0002,inset 0 3px #fff4;background:'+colors[names.indexOf(k)]
  else icon.textContent=icons[Object.values(groups).slice(1).flat().indexOf(k)]
- icon.setAttribute('aria-hidden','true');el.setAttribute('aria-label',k);el.prepend(icon)
+ icon.setAttribute('aria-hidden','true');el.dataset.tool=k;el.setAttribute('aria-label',k);el.prepend(icon)
  }
  $('section button').click();$('section').scrollLeft=0
 })
@@ -556,9 +564,9 @@ $('input').oninput=e=>$('#line').style.width=3*e.target.value+'px'
 $('#done').onclick=()=>{cm=+$('input').value;try{localStorage.wordLandsBlockCm=cm}catch{}scaleView(3);$('dialog').close();layout()}
 new ResizeObserver(layout).observe(c);layout();setInterval(()=>{if(!paused&&!document.querySelector('dialog[open]')&&!document.hidden)tick()},90);window.addEventListener("load",frame)
 </script>
-<link rel="stylesheet" href="island.css?v1.3.0">
+<link rel="stylesheet" href="island.css?v2.0.0">
 <dialog id="lesson"></dialog>
-<script src="course.js?v1.3.0"></script><script src="island.js?v1.3.0"></script><script src="english.js?v1.3.0"></script><script src="language.js?v1.3.0"></script>
+<script src="course.js?v2.0.0"></script><script src="island.js?v2.0.0"></script><script src="english.js?v2.0.0"></script><script src="language.js?v2.0.0"></script>
 <script>
 (()=>{
  const current=document.querySelector('header small').textContent.slice(1)
@@ -600,4 +608,4 @@ new ResizeObserver(layout).observe(c);layout();setInterval(()=>{if(!paused&&!doc
  setInterval(check,60000)
  new MutationObserver(show).observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['open','lang']})
 })()
-</script></html>
+</script><script type="module" src="world.js?v2.0.0"></script></html>

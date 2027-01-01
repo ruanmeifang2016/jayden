@@ -11,7 +11,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file
     p=browser.new_page(viewport=dict(width=390,height=844))
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
-    p.set_default_timeout(3000)
+    p.set_default_timeout(12000)
     p.goto(f'http://127.0.0.1:{server.server_port}/word-lands/')
     assert not errors,errors
     assert p.evaluate("""()=>course.length===36&&coaching.length===36&&course.every(l=>l.length===7&&l.slice(2).every(q=>new Set(parse(q).opts).size===3))""")

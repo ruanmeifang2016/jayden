@@ -52,3 +52,6 @@ body.compact #alertWater{position:fixed}
 body:not(.compact){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body:not(.compact) :is(.hud,#screenTools){margin-top:env(safe-area-inset-top)}
 @media(pointer:coarse) and (min-width:700px){#screenTools button{min-height:44px;min-width:44px}}
+#dimension{background:#ffda72!important;color:#132b42!important}
+@media(max-width:600px){.hud{max-width:calc(100% - 235px)}}
+#viewTip{position:absolute;top:17%;align-self:center;background:#103047e6;color:white;pointer-events:none;padding:9px 15px;border-radius:12px;max-width:80%;text-align:center}

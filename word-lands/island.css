@@ -55,3 +55,6 @@ body:not(.compact) :is(.hud,#screenTools){margin-top:env(safe-area-inset-top)}
 #dimension{background:#ffda72!important;color:#132b42!important}
 @media(max-width:600px){.hud{max-width:calc(100% - 235px)}}
 #viewTip{position:absolute;top:17%;align-self:center;background:#103047e6;color:white;pointer-events:none;padding:9px 15px;border-radius:12px;max-width:80%;text-align:center}
+#skyPanel{max-height:90dvh;overflow:auto;padding:20px;line-height:1.6}
+#skyPanel button{margin:3px}
+@media(max-width:600px){.hud{top:86px;max-width:95%}#screenTools{max-width:100%;flex-wrap:wrap;justify-content:flex-end}}

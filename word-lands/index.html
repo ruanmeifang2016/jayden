@@ -31,9 +31,9 @@ section button.sel{transform:translateY(-3px)}
 section{padding-inline:10px}section:has([data-tool="Laser"]){flex-wrap:wrap;overflow:visible}section:has([data-tool="Laser"]) button{min-width:0;padding:4px;font-size:11px}
 @media(max-width:600px){.hud{top:49px;left:6px;gap:4px}.hud button,.hud span{font-size:11px;padding:7px}header small{display:none}header button{padding:7px 5px}section{min-height:80px}}
 </style>
-<header><b>📚 英语岛 <small style="font-size:10px">v2.1.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=size>1 cm</button></header>
+<header><b>📚 英语岛 <small style="font-size:10px">v2.2.0</small></b><button id=undo>撤销</button><button id=pause>暂停</button><button id=size>1 cm</button></header>
 <canvas></canvas>
-<div id="screenTools"><button id="dimension">3D</button><button id="smaller">−</button><button id="ratio">100%</button><button id="larger">＋</button><button id="tray" hidden></button><button id="expand"></button></div><button hidden id="alertWater" style="position:absolute;top:145px;align-self:center;background:#b83346;z-index:3"></button>
+<div id="screenTools"><button id="sky" aria-label="Weather and maps">🌤</button><button id="dimension">3D</button><button id="smaller">−</button><button id="ratio">100%</button><button id="larger">＋</button><button id="tray" hidden></button><button id="expand"></button></div><button hidden id="alertWater" style="position:absolute;top:145px;align-self:center;background:#b83346;z-index:3"></button>
 <div class=hud><button id=guide>实验室</button><span id=goal></span><button id=brush>1×1</button><button id=town></button></div><div id="dock"><button id="mode"></button><button id="mission"></button><button id="scene">🔎 观察</button><button id="report">手册</button></div><nav></nav><section></section><footer></footer>
 <dialog><h2>Match a real ruler</h2>Adjust the line to exactly 3 cm. Each block will be one third of its length at normal zoom.<div id=line></div><input type=range min=15 max=100 step=.1><button id=done>Done</button></dialog>
 <dialog id=lab><button style="float:right" onclick="this.parentNode.close()">Close</button><h2>Field notebook</h2>
@@ -43,7 +43,7 @@ section{padding-inline:10px}section:has([data-tool="Laser"]){flex-wrap:wrap;over
 <p>Choose a starting world. Undo brings your previous world back.</p>
 <button id=valley>Valley</button><button id=volcano>Volcano</button><button id=blank>Flat land</button>
 <hr><button id=save>Save world</button><button id=load>Load world</button><output></output>
-<p>Word Lands v2.1.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
+<p>Word Lands v2.2.0 · Original simulation inspired by <a href="https://github.com/MaxBittker/sandspiel" target="_blank" rel="noopener">Sandspiel</a> (MIT) and <a href="https://github.com/The-Powder-Toy/The-Powder-Toy" target="_blank" rel="noopener">The Powder Toy</a> (GPL-3.0).</p></dialog>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),W=100,H=42,F=25,R=Math.random
 const names='Air Grass Dirt Stone Sand Water Wood Leaves Brick Glass Steel Snow Clay Fire Lava Steam Seed Ice Spring'.split(' ')
@@ -210,15 +210,17 @@ function disaster(e){
  if(fx.length<300)spark(front,y-8,'#dcffff')
  return a<32&&front>=0&&front<W
 }
-let depthBlocks={},space=null
+const initialClimate=()=>({phase:0,cycle:true,weather:"sun",auto:"sun"})
+let climate=initialClimate(),depthBlocks={},space=null
 for(let x=53;x<58;x++)for(let y=25;y<=26;y++)for(let d=-4;d<=3;d++)if(d)depthBlocks[[x,y,d]]=5
-function snapshot(){return structuredClone([map,folk,shots,rings,jobs,wins,town,events,cx,cy,depthBlocks])}
-function restore(data){[map,folk,shots,rings,jobs,wins,town=settlement(),events=[],cx=48,cy=23,depthBlocks={}]=data;layout();safety();census();fx=[];progress()}
+function snapshot(){return structuredClone([map,folk,shots,rings,jobs,wins,town,events,cx,cy,depthBlocks,climate])}
+function restore(data){[map,folk,shots,rings,jobs,wins,town=settlement(),events=[],cx=48,cy=23,depthBlocks={},climate=initialClimate()]=data;layout();safety();census();fx=[];progress()}
 function checkpoint(){historyStack.push(snapshot());if(historyStack.length>35)historyStack.shift()}
 const starter=snapshot()
 function reset(which){
  checkpoint();restore(structuredClone(starter))
  if(which!=='valley'){
+ depthBlocks={}
  folk=[]
  map=map.map((r,y)=>r.map(()=>y<F?0:y===F?1:y<F+4?2:3))
  if(which==='volcano'){
@@ -237,6 +239,7 @@ $('#save').onclick=()=>{try{localStorage.wordLandsWorld=JSON.stringify(snapshot(
 $('#load').onclick=()=>{try{let data=JSON.parse(localStorage.wordLandsWorld);if(!data)throw Error();checkpoint();restore(data);$('#lab').close()}catch{$('output').textContent=' No saved world.'}}
 progress()
 function tick(){
+ climateTick()
  events=events.filter(disaster);if(space?.active)flow3();safety()
  fx=fx.filter(p=>{p.x+=p.dx;p.y+=p.dy;p.dy+=.06;return --p.a})
  if(t%5===0)census()
@@ -434,7 +437,7 @@ function frame(){
  metal.addColorStop(0,'#dfedf9');metal.addColorStop(.45,'#617389');metal.addColorStop(1,'#172134')
  g.fillStyle=metal;g.beginPath();g.arc(U,V,z*1.35,0,7);g.fill()
  }}
- drawFlags();g.restore()
+ drawWeather(true);drawFlags();g.restore()
  requestAnimationFrame(frame)
 }
 function layout(){
@@ -565,11 +568,11 @@ screenLabels()
 $('#size').onclick=()=>{$('dialog').showModal();$('input').value=cm;$('#line').style.width=3*cm+'px'}
 $('input').oninput=e=>$('#line').style.width=3*e.target.value+'px'
 $('#done').onclick=()=>{cm=+$('input').value;try{localStorage.wordLandsBlockCm=cm}catch{}scaleView(3);$('dialog').close();layout()}
-new ResizeObserver(layout).observe(c);layout();setInterval(()=>{if(!paused&&!document.querySelector('dialog[open]')&&!document.hidden)tick()},90);window.addEventListener("load",frame)
+new ResizeObserver(layout).observe(c);layout();setInterval(()=>{if(typeof climateTick==='function'&&!paused&&!document.querySelector('dialog[open]')&&!document.hidden)tick()},90);window.addEventListener("load",frame)
 </script>
-<link rel="stylesheet" href="island.css?v2.1.0">
-<dialog id="lesson"></dialog>
-<script src="physics.js?v2.1.0"></script><script src="course.js?v2.1.0"></script><script src="island.js?v2.1.0"></script><script src="english.js?v2.1.0"></script><script src="language.js?v2.1.0"></script>
+<link rel="stylesheet" href="island.css?v2.2.0">
+<dialog id="skyPanel"></dialog><dialog id="lesson"></dialog>
+<script src="physics.js?v2.2.0"></script><script src="course.js?v2.2.0"></script><script src="island.js?v2.2.0"></script><script src="english.js?v2.2.0"></script><script src="language.js?v2.2.0"></script>
 <script>
 (()=>{
  const current=document.querySelector('header small').textContent.slice(1)
@@ -611,4 +614,4 @@ new ResizeObserver(layout).observe(c);layout();setInterval(()=>{if(!paused&&!doc
  setInterval(check,60000)
  new MutationObserver(show).observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['open','lang']})
 })()
-</script><script type="module" src="world.js?v2.1.0"></script></html>
+</script><script src="climate.js?v2.2.0"></script><script type="module" src="world.js?v2.2.0"></script></html>

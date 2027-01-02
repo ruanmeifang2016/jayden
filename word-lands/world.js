@@ -21,7 +21,8 @@ function init(){
  light.shadow.normalBias=.035
  light.shadow.bias=-.0003
  scene.add(light.target)
- scene.add(light,new T.HemisphereLight(0xfffaff,0x9ca8db,1.72))
+ const ambient=new T.HemisphereLight(0xfffaff,0x9ca8db,1.72)
+ scene.add(light,ambient)
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),36000)
  mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -44,12 +45,12 @@ function init(){
     let id={x,y,d:0},hash=(x*79+y*47)%17,deep=y>=F&&v!==5
     let length=deep?8:v===7?2.5:[8,9,10,11,12].includes(v)?3:1
     let front=deep?3.5:.5
-    let tint=colors[v]||'#ffce47'
+    let tint=v===9&&dayLight()<.4?'#ffcc62':colors[v]||'#ffce47'
     if(v===1)tint=['#83bf4b','#78b944','#97ce51'][hash%3]
     if(v===7)tint=['#359558','#369b4c','#65b641'][hash%3]
     if(v===5)tint=['#24aede','#26b8e4','#199dd7'][hash%3]
     if(v===13)tint=t%2?'#ff812b':'#ff5929'
-    box(x,y,front-length/2,.998,.996,length,tint,id,.87+hash*.013)
+    box(x,y,front-length/2,.998,.996,length,tint,id,v===9?1+5*(1-dayLight()):.87+hash*.013)
     if(v===1){
      box(x,y+.16,front+.01,1,.68,.04,'#9c6546',id)
      if(!get(x,y-1))for(let j=0;j<3;j++){
@@ -75,6 +76,7 @@ function init(){
      if(!get(x,y-1))box(x,y-.54,-1,1.26,.19,3.55,'#ff965f',id)
     }
     if(v===7){
+     if(climate.kind==="snow"&&get(x,y-1)!==7)box(x,y-.59,-.75,1.09,.17,2.66,"#f3fbff",id)
      box(x,y-.4,-.75,1.08,.26,2.6,'#8ed54e',id)
      if(hash%2===0)box(x+.12,y-.18,.55,.55,.44,.36,'#74bc46',id)
      if(hash%3===0)box(x-.22,y+.15,.58,.24,.25,.25,'#ff754b',id)
@@ -146,22 +148,31 @@ function init(){
   cam.left=-(cam.right=w/2/unit);cam.bottom=-(cam.top=h/2/unit)
   let centre=new T.Vector3(cx,F-cy+.45,0)
   cam.position.setFromSphericalCoords(115,Math.PI/2-pitch,yaw).add(centre)
-  light.target.position.copy(centre);light.position.set(-17,28,14).add(centre)
+  let sun=dayLight(),angle=2*Math.PI*climate.phase
+  const twilight=4*sun*(1-sun)
+  light.intensity=(.52+sun*1.62)*(weather()==='sun'?1:.65)
+  light.color.set(sun<.2?'#abcaff':twilight>.45?'#ffb172':'#ffedd1')
+  ambient.intensity=1.03+.69*sun
+  ambient.color.set(sun<.3?'#aabaff':'#fffaff')
+  light.target.position.copy(centre);light.position.set(-17+Math.sin(angle)*17,28-twilight*15,14).add(centre)
   cam.lookAt(centre);cam.updateProjectionMatrix()
   world();renderer.render(scene,cam)
   let sky=g.createLinearGradient(0,0,0,h)
-  sky.addColorStop(0,'#55b5ef');sky.addColorStop(.54,'#fdf6d1');sky.addColorStop(1,'#79bfc5')
+  function blend(a,b){return '#'+new T.Color(a).lerp(new T.Color(b),sun).getHexString()}
+  sky.addColorStop(0,blend('#11183e','#55b5ef'));sky.addColorStop(.54,twilight>.45?'#ffb485':blend('#665492','#fdf6d1'));sky.addColorStop(1,blend('#153859','#79bfc5'))
   rect(0,0,w,h,sky)
-  g.fillStyle='#fff5af';g.beginPath();g.arc(w*.79,h*.2,Math.min(w,h)*.056,0,7);g.fill()
+  if(sun<.5)for(let i=0;i<85;i++)rect(i*161.7%w,(i*i*31.3)%(h*.42),2,2,'#fffde5')
+  g.fillStyle=sun<.3?'#e4faff':'#fff5af';g.beginPath();g.arc(w*(.68+.19*Math.sin(angle)),h*(.18+.18*twilight),Math.min(w,h)*.056,0,7);g.fill()
   for(let layer=0;layer<3;layer++){
+   const mountain=blend(["#424779","#333862","#232f54"][layer],["#b3d7d7","#85c5bb","#5ba597"][layer])
    for(let i=0;i<w;i+=8){
     let a=i+cx*6+yaw*135+layer*91
     let top=h*(.41+.075*layer+.062*Math.sin(a/70)+.023*Math.sin(a/21))
-    rect(i,top,9,h,['#b3d7d7','#85c5bb','#5ba597'][layer])
+    rect(i,top,9,h,mountain)
    }
   }
   g.drawImage(renderer.domElement,0,0,w,h)
-  drawFlags()
+  drawWeather();drawFlags()
  }
  const fingers=new Map()
  let dragged=false,gap=0

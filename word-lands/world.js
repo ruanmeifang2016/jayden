@@ -41,7 +41,7 @@ function init(){
    for(let y=0;y<H;y++){
     let v=get(x,y)
     if(!v)continue
-    let id={x,y,d:0},hash=(x*79+y*47)%17,deep=y>=F
+    let id={x,y,d:0},hash=(x*79+y*47)%17,deep=y>=F&&v!==5
     let length=deep?8:v===7?2.5:[8,9,10,11,12].includes(v)?3:1
     let front=deep?3.5:.5
     let tint=colors[v]||'#ffce47'
@@ -88,9 +88,10 @@ function init(){
   for(let [key,v] of Object.entries(depthBlocks)){
    let [x,y,d]=key.split(',').map(Number)
    box(x,y,d,.99,.99,.99,colors[v],{x,y,d})
+   if(v===5&&!voxel(x,y-1,d))box(x+.14*Math.sin(t*.3+d),y-.51,d,.6,.03,.12,'#afffff')
   }
   for(let p of folk){
-   const X=p.x,Y=p.y,D=1.55,id={x:Math.round(X),y:Y,d:0}
+   const X=p.x,Y=p.y,D=p.lane??1,id={x:Math.round(X),y:Y,d:0}
    const part=(a,b,d,s,h,l,color)=>box(X+a,Y+b,D+d,s,h,l,color,id)
    const dark='#232441',skin='#ffbc82',stride=Math.sin(X*5)*.12
    if(p.k==='Villager'){
@@ -214,14 +215,14 @@ function init(){
   if(tool==='Nuclear bomb')for(let key of Object.keys(depthBlocks)){
    let [u,j,l]=key.split(',').map(Number);if(Math.hypot(u-x,j-y,l-d)<=10)delete depthBlocks[key]
   }
-  if(d&&(solid||tool==='Hammer')){
+  if(d&&(solid||tool==='Water'||tool==='Hammer')){
    for(let a=-radius;a<=radius;a++)for(let b=-radius;b<=radius;b++){
     let k=[x+a,y+b,d].join()
     if(tool==='Hammer')delete depthBlocks[k]
     else if(get(x+a,y+b)>=0)depthBlocks[k]=names.indexOf(tool)
    }
   }else use(x,y)
-  dirty=true
+  safety();dirty=true
  }
  c.addEventListener('pointerup',e=>{
   if(!fingers.delete(e.pointerId))return
@@ -229,7 +230,7 @@ function init(){
  })
  c.addEventListener('lostpointercapture',e=>fingers.delete(e.pointerId))
  function toggle(on){
-  visible=on;mode.textContent=on?'2D':'3D';dirty=true;cursor=null;drag=null;fingers.clear()
+  visible=on;safety();mode.textContent=on?'2D':'3D';dirty=true;cursor=null;drag=null;fingers.clear()
   try{localStorage.wordIslandView=on?'3':'2'}catch{}
   if(on)notice('Drag to orbit · Tap to build · Pinch to zoom · Move to pan','拖动旋转 · 点击搭建 · 双指缩放 · 选移动平移')
  }
